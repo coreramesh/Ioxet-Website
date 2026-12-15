@@ -7,13 +7,17 @@ export const facts = {
   siteUrl: 'https://www.ioxet.com',
   company: 'IOXET Labs Pvt. Ltd.',
   founded: '2025',
-  city: 'Kathmandu, Nepal',
+  city: 'Lalitpur, Nepal', // office is in Hattiban, Lalitpur (live contact page, 15 Dec 2026)
+  teamSize: '13+', // live About page says "13+ Team Members"; confirm before publishing
 
-  // Contact
-  email: null, // e.g. hello@ioxet.com
-  phone: null, // e.g. +977-...
-  address: null, // street address for the office
-  linkedin: null, // full https:// link to the IOXET LinkedIn page
+  // Contact (from the live ioxet.com contact page and footer, 15 Dec 2026)
+  email: 'hello@ioxet.com',
+  phone: '+977-9851161116',
+  address: 'Hattiban, Lalitpur-15',
+  hours: 'Sunday to Friday, 9 AM to 6 PM',
+  linkedin: 'https://www.linkedin.com/company/ioxet/',
+  facebook: 'https://www.facebook.com/ioxet',
+  x: 'https://x.com/ioxetlabs',
 
   // Amigaa
   amigaaOneLiner: null, // one sentence: what Amigaa is, in your words

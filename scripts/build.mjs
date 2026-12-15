@@ -116,6 +116,9 @@ ${page.body(ctx)}
       <h2>Get in touch</h2>
       ${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : `<span>${need(F.email, 'Contact email')}</span>`}
       ${maybe(F.linkedin, 'LinkedIn page link', (v) => `<a href="${esc(v)}" rel="noopener noreferrer">LinkedIn</a>`)}
+      ${has(F.phone) ? `<a href="tel:${esc(F.phone.replace(/[^+\d]/g, ''))}">${esc(F.phone)}</a>` : ''}
+      ${has(F.facebook) ? `<a href="${esc(F.facebook)}" rel="noopener noreferrer">Facebook</a>` : ''}
+      ${has(F.x) ? `<a href="${esc(F.x)}" rel="noopener noreferrer">X</a>` : ''}
     </div>
   </div>
   <div class="wrap foot-base">© ${new Date().getFullYear()} ${esc(F.company)}</div>

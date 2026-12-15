@@ -96,7 +96,7 @@ const home = {
   path: '',
   title: 'Amigaa by IOXET Labs: AI that takes routine work off your team',
   description:
-    'IOXET Labs makes Amigaa, an AI platform for business automation, and OneERP, an all-in-one ERP. Built in Kathmandu, Nepal.',
+    'IOXET Labs makes Amigaa, an AI platform for business automation, and OneERP, an all-in-one ERP. Built in Lalitpur, Nepal.',
   body: (c) => {
     const { L, F, maybe, need } = c
     return `<section class="hero">
@@ -247,7 +247,7 @@ const oneerp = {
 const about = {
   path: 'about/',
   title: 'About IOXET Labs',
-  description: 'IOXET Labs is an AI-first software company in Kathmandu, Nepal, founded in 2025. It makes Amigaa and OneERP.',
+  description: 'IOXET Labs is an AI-first software company in Lalitpur, Nepal, founded in 2025. It makes Amigaa and OneERP.',
   body: ({ F, maybe, esc, PREVIEW, L }) => `<section class="hero hero-sm">
   <div class="wrap">
     <div class="hero-copy narrow">
@@ -261,19 +261,35 @@ const about = {
   <div class="wrap">
     <dl class="stats">
       <div><dt>Founded</dt><dd>${esc(F.founded)}</dd></div>
-      <div><dt>Based in</dt><dd>Kathmandu</dd></div>
+      <div><dt>Team</dt><dd>${esc(F.teamSize)}</dd></div>
       <div><dt>Products</dt><dd>2</dd></div>
+      <div><dt>Based in</dt><dd>Lalitpur</dd></div>
     </dl>
   </div>
 </section>
 <section class="sec sec-tint">
   <div class="wrap split-in">
-    <div><h2>What we care about</h2></div>
-    <div class="prose">
-      <p><b>Products, not projects.</b> We put our effort into two products and keep improving them, rather than building one-off software.</p>
-      <p><b>People stay in charge.</b> Our AI does the routine part and shows its work. Decisions that matter stay with your team.</p>
-      <p><b>Built for how business works here.</b> Our products are made in Nepal, for teams whose work does not fit tools built elsewhere.</p>
+    <div>
+      <p class="kicker">Our mission</p>
+      <h2>Empowering businesses with software that does the work</h2>
+      <p>To give businesses products that drive growth, make work easier for their people and create lasting value.</p>
     </div>
+    <div>
+      <p class="kicker">Our vision</p>
+      <h2>Shaping how businesses run</h2>
+      <p>To be known as a leading product company that shapes how businesses operate and connect with their customers.</p>
+    </div>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="head"><h2>Our core values</h2><p>These guide how we build our products and how we work with our customers and each other.</p></div>
+    <div class="grid-caps">${cards([
+      ['spark', 'Innovation', 'We keep exploring new technology so our products get better with every release.'],
+      ['shield', 'Quality', 'Our products have to be reliable, fast and safe with your data.'],
+      ['people', 'Collaboration', 'We work closely with our customers and build what they actually need.'],
+      ['flow', 'Growth', 'We keep learning and improving, for our team and for the businesses that use our products.'],
+    ])}</div>
   </div>
 </section>
 ${
@@ -317,7 +333,7 @@ ${cta(c)}`,
 const contact = {
   path: 'contact/',
   title: 'Contact IOXET Labs | Book an Amigaa demo',
-  description: 'Book a demo of Amigaa or OneERP, or get in touch with IOXET Labs in Kathmandu, Nepal.',
+  description: 'Book a demo of Amigaa or OneERP, or get in touch with IOXET Labs in Lalitpur, Nepal.',
   body: ({ F, need, maybe, esc, has }) => {
     const mail = has(F.email)
       ? `mailto:${esc(F.email)}?subject=${encodeURIComponent('Amigaa demo request')}`
@@ -342,6 +358,8 @@ const contact = {
       <div><dt>Email</dt><dd>${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : need(F.email, 'Contact email')}</dd></div>
       ${maybe(F.phone, 'Phone number', (v) => `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>`).replace(/^(.+)$/s, '<div><dt>Phone</dt><dd>$1</dd></div>')}
       <div><dt>Office</dt><dd>${maybe(F.address, 'Street address') ? maybe(F.address, 'Street address') + '<br>' : ''}${esc(F.city)}</dd></div>
+      ${maybe(F.hours, 'Office hours', (v) => esc(v)).replace(/^(.+)$/s, '<div><dt>Hours</dt><dd>$1</dd></div>')}
+      ${[['LinkedIn', F.linkedin], ['Facebook', F.facebook], ['X', F.x]].filter(([, u]) => has(u)).length ? `<div><dt>Follow us</dt><dd>${[['LinkedIn', F.linkedin], ['Facebook', F.facebook], ['X', F.x]].filter(([, u]) => has(u)).map(([n, u]) => `<a href="${esc(u)}" rel="noopener noreferrer">${n}</a>`).join(' · ')}</dd></div>` : ''}
     </dl>
   </div>
 </section>`
