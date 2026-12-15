@@ -84,9 +84,20 @@ jobs:
           if re.match(r"^(ssh-(ed25519|rsa|dss)|ecdsa-sha2-)", text):
               print("::error title=Wrong key pasted::SSH_PRIVATE_KEY holds a PUBLIC key (the .pub file). Paste the private key, the block that starts with -----BEGIN.")
               sys.exit(1)
-          m = re.match(r"^(-----BEGIN ([A-Z0-9 ]+)-----)(.*?)(-----END ([A-Z0-9 ]+)-----)$", text, re.S)
           print(f"  BEGIN line present: {'yes' if text.startswith('-----BEGIN ') else 'no'}")
           print(f"  END line present: {'yes' if re.search(r'-----END [A-Z0-9 ]+-----$', text) else 'no'}")
+          if "-----" not in text:
+              # Only the middle of the key was pasted. If it is clearly an OpenSSH private key, add the lines back.
+              import base64, binascii
+              joined = "".join(text.split())
+              try:
+                  is_openssh = base64.b64decode(joined + "=" * (-len(joined) % 4)).startswith(b"openssh-key-v1\0")
+              except (binascii.Error, ValueError):
+                  is_openssh = False
+              if is_openssh:
+                  text = "-----BEGIN OPENSSH PRIVATE KEY-----\n" + joined + "\n-----END OPENSSH PRIVATE KEY-----"
+                  print("  BEGIN and END lines were missing: added them back (OpenSSH key)")
+          m = re.match(r"^(-----BEGIN ([A-Z0-9 ]+)-----)(.*?)(-----END ([A-Z0-9 ]+)-----)$", text, re.S)
           if not m:
               print("::error title=Key format::SSH_PRIVATE_KEY must run from the -----BEGIN ... PRIVATE KEY----- line to the -----END ... PRIVATE KEY----- line, both included.")
               sys.exit(1)
