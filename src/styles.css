@@ -169,7 +169,8 @@ mark.ph { background: var(--amber-l); color: #6b4300; border: 1.5px dashed #e0a4
 .facts dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 
 .team { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
-.team li { border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; }
+.team li { border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 2px; }
+.team img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: calc(var(--r) - 6px); margin-bottom: 12px; background: var(--blue-l); }
 .team span { color: var(--muted); font-size: 15px; }
 
 /* Footer */

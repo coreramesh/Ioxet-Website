@@ -248,7 +248,7 @@ const about = {
   path: 'about/',
   title: 'About IOXET Labs',
   description: 'IOXET Labs is an AI-first software company in Lalitpur, Nepal, founded in 2025. It makes Amigaa and OneERP.',
-  body: ({ F, maybe, esc, PREVIEW, L }) => `<section class="hero hero-sm">
+  body: ({ F, maybe, esc, PREVIEW, L, A }) => `<section class="hero hero-sm">
   <div class="wrap">
     <div class="hero-copy narrow">
       <p class="kicker">About</p>
@@ -296,7 +296,7 @@ ${
   F.team || PREVIEW
     ? `<section class="sec"><div class="wrap"><div class="head"><h2>Team</h2></div>${
         F.team
-          ? `<ul class="team">${F.team.map((m) => `<li><b>${esc(m.name)}</b><span>${esc(m.role)}</span></li>`).join('')}</ul>`
+          ? `<ul class="team">${F.team.map((m) => `<li>${m.photo ? `<img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy">` : ''}<b>${esc(m.name)}</b><span>${esc(m.position)}</span></li>`).join('')}</ul>`
           : `<p>${maybe(null, 'Team members to show, with roles (or leave out)')}</p>`
       }</div></section>`
     : ''

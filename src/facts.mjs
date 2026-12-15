@@ -46,5 +46,5 @@ export const facts = {
   ],
 
   // About page
-  team: null, // [{ name, role }] for the people to show, or leave null to hide the team block
+  team: null, // [{ name, position, photo }] photo is a file in src/img/team/; null hides the team block
 }
