@@ -47,38 +47,17 @@ It does nothing until the four repository secrets below exist; until then the ru
 
 5. Run the workflow once by hand (Actions → Run workflow). It fills `/var/www/ioxet.com`; the live site is unchanged until step 6.
 
-6. Point the web server at the new folder, with the fallback that React Router needs (so `/about`, `/contact` etc. load when opened directly or refreshed). Back up the old folder first.
-
-   **nginx** — in the existing `server { ... }` block for ioxet.com (keep its `listen`, `server_name` and SSL lines):
-
-   ```nginx
-   root /var/www/ioxet.com;
-   index index.html;
-
-   location / {
-       try_files $uri $uri/ /index.html;
-   }
-
-   location /assets/ {
-       expires 1y;
-       add_header Cache-Control "public, immutable";
-   }
-   ```
+6. Point nginx at the new folder. The lines to use, including the security headers, are in `deploy/nginx-ioxet.conf`. Back up the current server block first, keep its `listen`, `server_name` and SSL lines and any extra `location` blocks you still need (such as /shikhar-preview), then:
 
    ```bash
    sudo nginx -t && sudo systemctl reload nginx
    ```
 
-   **Apache** — set `DocumentRoot /var/www/ioxet.com` in the site's VirtualHost, then add:
+## Building locally
 
-   ```apache
-   <Directory /var/www/ioxet.com>
-       AllowOverride None
-       Require all granted
-       FallbackResource /index.html
-   </Directory>
-   ```
+```bash
+npm run build:preview   # dist-preview/, shows missing facts as highlighted placeholders
+npm run build           # dist/, stops if a required fact in src/facts.mjs is still empty
+```
 
-   ```bash
-   sudo apache2ctl configtest && sudo systemctl reload apache2
-   ```
+The production build stopping on a missing fact is deliberate: nothing marked as a placeholder can go live.

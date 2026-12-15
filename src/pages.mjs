@@ -1,0 +1,367 @@
+// Page content for www.ioxet.com. Facts come from src/facts.mjs; wording marked draft()
+// is IOXET's own earlier product copy, rewritten, and still needs a final read by the team.
+
+const ext = (href, label, cls = '') =>
+  `<a class="${cls}" href="${href}" rel="noopener noreferrer">${label}</a>`
+
+// Icons are inline SVG with presentation attributes only, so the strict CSP needs no exceptions.
+const icon = {
+  doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  flow: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 15l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ops: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  people: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  box: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 7.5 12 12l9-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.8L21 8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.5" fill="currentColor"/><circle cx="17" cy="19.5" r="1.5" fill="currentColor"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+}
+
+const cards = (items) =>
+  items.map(([ic, h, p]) => `<article class="card"><span class="ic">${icon[ic]}</span><h3>${h}</h3><p>${p}</p></article>`).join('')
+
+const capabilities = [
+  ['doc', 'Reads documents', 'Pulls the figures and fields you need out of invoices, forms and letters, and puts them where they belong.'],
+  ['chat', 'Understands plain language', 'Answers questions from staff and customers, and takes requests the way people write them.'],
+  ['eye', 'Checks images', 'Recognises what is in a photo or scan, for visual checks and quality control.'],
+  ['flow', 'Runs routine steps', 'Moves work between people and systems in the order you set, without someone copying data across.'],
+  ['chart', 'Flags what needs a person', 'Spots what looks unusual and brings it to the right person, with the reason.'],
+]
+
+const steps = [
+  ['Connect', 'Point Amigaa at the documents, inbox or system the work starts from.'],
+  ['Set the task', 'Describe the job and show a few examples of it done right.'],
+  ['Check and run', 'Amigaa does the routine part. Anything it is unsure about comes to your team to decide.'],
+]
+
+const oneErpModules = [
+  ['coin', 'Accounting', 'Billing, expense tracking and a real-time view of your finances.'],
+  ['box', 'Supply chain', 'Purchasing, inventory and shipments in one flow.'],
+  ['people', 'HRMS', 'People, roles and HR records next to the rest of the business.'],
+  ['cart', 'E-commerce', 'Products, orders and stock for selling online.'],
+  ['ops', 'Operations', 'Day-to-day processes, with custom reports and dashboards.'],
+  ['spark', 'AI and insights', 'AI built into every module, according to oneerpx.com.'],
+]
+
+function mock() {
+  return `<figure class="mock" aria-label="Illustration of Amigaa handling a request">
+  <div class="mock-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Amigaa</b></div>
+  <div class="msg me">Read today's supplier invoices and post them to accounts.</div>
+  <div class="msg ai"><strong>14 invoices read.</strong> 12 are posted. 2 need a look: their totals don't match the purchase orders.</div>
+  <div class="rows">
+    <div class="row"><span>INV-2291 · Himal Traders</span><em class="ok">Posted</em></div>
+    <div class="row"><span>INV-2292 · Koshi Supplies</span><em class="warn">Check total</em></div>
+    <div class="row"><span>INV-2295 · Lumbini Agro</span><em class="ok">Posted</em></div>
+  </div>
+  <figcaption>Illustration. Names and figures are made up.</figcaption>
+</figure>`
+}
+
+function useCases({ F, maybe, has, PREVIEW }) {
+  const filled = F.useCases.filter((u) => has(u.automated) && has(u.result))
+  if (!PREVIEW && !filled.length) return ''
+  const list = PREVIEW ? F.useCases : filled
+  return `<section class="band" id="use-cases">
+  <div class="wrap">
+    <div class="head"><h2>Where it's already working</h2><p>Real results from teams using Amigaa and OneERP.</p></div>
+    <div class="grid3">${list
+      .map(
+        (u) => `<article class="case">
+      <span class="tag">${u.product}</span>
+      <h3>${maybe(u.who, 'Customer, or a description like "A distributor in Lalitpur"')}</h3>
+      <p><b>Automated:</b> ${maybe(u.automated, 'What was automated')}</p>
+      <p class="result">${maybe(u.result, 'The result, as a figure you can stand behind')}</p>
+    </article>`,
+      )
+      .join('')}</div>
+  </div>
+</section>`
+}
+
+function cta({ L }) {
+  return `<section class="cta">
+  <div class="wrap cta-in">
+    <h2>See Amigaa on your own work</h2>
+    <p>Bring one task your team repeats every week. We'll show you how Amigaa would handle it.</p>
+    <a class="btn btn-light" href="${L('contact/#demo')}">Book a demo</a>
+  </div>
+</section>`
+}
+
+const home = {
+  path: '',
+  title: 'Amigaa by IOXET Labs: AI that takes routine work off your team',
+  description:
+    'IOXET Labs makes Amigaa, an AI platform for business automation, and OneERP, an all-in-one ERP. Built in Kathmandu, Nepal.',
+  body: (c) => {
+    const { L, F, maybe, need } = c
+    return `<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="kicker">Amigaa by IOXET Labs</p>
+      <h1>AI that takes routine work off your team.</h1>
+      <p class="lead">Amigaa reads documents, understands requests in plain language and runs the repetitive steps of your work. Anything unusual goes to a person, so your team stays in charge.</p>
+      <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a><a class="btn btn-ghost" href="${L('#how')}">How it works</a></div>
+      <p class="fine">${maybe(F.amigaaTrial, 'Trial or pilot offer, e.g. "Free 30-day pilot"')}</p>
+    </div>
+    ${mock()}
+  </div>
+</section>
+
+<section class="sec" id="for">
+  <div class="wrap">
+    <div class="head"><h2>Built for the teams that keep a business running</h2><p>${maybe(F.amigaaAudience, 'Who Amigaa is for, e.g. "SMEs, distributors and financial institutions in Nepal"')}</p></div>
+    <div class="grid3">${cards([
+      ['ops', 'Operations and back office', 'Orders, invoices, stock updates and daily reports that follow the same steps every time.'],
+      ['chat', 'Customer service', 'Common questions answered at any hour, with the tricky ones passed to your staff.'],
+      ['coin', 'Finance and admin', 'Documents checked and entered, figures matched, and exceptions flagged before they become problems.'],
+    ])}</div>
+  </div>
+</section>
+
+<section class="sec sec-tint" id="how">
+  <div class="wrap">
+    <div class="head"><h2>How it works</h2><p>Three steps from a task you repeat to a task that runs itself.</p></div>
+    <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+  </div>
+</section>
+
+<section class="sec" id="can">
+  <div class="wrap">
+    <div class="head"><h2>What Amigaa can do</h2><p>One assistant, several skills your work already needs.</p></div>
+    <div class="grid-caps">${cards(capabilities)}</div>
+    <p class="more"><a href="${L('amigaa/')}">More about Amigaa →</a></p>
+  </div>
+</section>
+
+${useCases(c)}
+
+<section class="sec split" id="oneerp">
+  <div class="wrap split-in">
+    <div>
+      <p class="kicker">Also from IOXET</p>
+      <h2>OneERP runs the whole business in one place</h2>
+      <p class="lead">Accounting, supply chain, HR, e-commerce and operations in a single platform, with AI built into every module.</p>
+      <div class="actions"><a class="btn" href="${L('oneerp/')}">Explore OneERP</a>${ext(F.oneErpStartUrl, 'Start for free', 'btn btn-ghost')}</div>
+    </div>
+    <ul class="chips">${oneErpModules.map(([ic, h]) => `<li><span class="ic">${icon[ic]}</span>${h}</li>`).join('')}</ul>
+  </div>
+</section>
+
+<section class="sec sec-tint" id="pricing">
+  <div class="wrap">
+    <div class="head"><h2>Pricing</h2><p>Start with a demo. We'll quote for your volume.</p></div>
+    <div class="plans">
+      <article class="plan plan-main">
+        <h3>Amigaa</h3>
+        <p class="price">${maybe(F.amigaaPricing, 'Amigaa price, e.g. "From NPR X per month"', (v) => c.esc(v)) || 'Priced for your volume'}</p>
+        <ul><li>Set up with your team on one real task first</li><li>Routine work automated, exceptions to your staff</li><li>${maybe(F.amigaaTrial, 'Trial or pilot offer') || 'Quote after a short demo'}</li></ul>
+        <a class="btn" href="${L('contact/#demo')}">Book a demo</a>
+      </article>
+      <article class="plan">
+        <h3>OneERP</h3>
+        <p class="price">${maybe(F.oneErpPricing, 'OneERP price per user or per month', (v) => c.esc(v)) || 'Start for free'}</p>
+        <ul><li>Accounting, supply chain, HRMS, e-commerce, operations</li><li>${maybe(F.oneErpFreePlan, 'What the free start includes') || 'Free sign-up on oneerpx.com'}</li><li>Plans and prices on oneerpx.com</li></ul>
+        ${ext(F.oneErpStartUrl, 'Start for free', 'btn btn-ghost')}
+      </article>
+    </div>
+  </div>
+</section>
+
+${cta(c)}`
+  },
+}
+
+const amigaa = {
+  path: 'amigaa/',
+  title: 'Amigaa: AI automation for business | IOXET Labs',
+  description: 'Amigaa reads documents, understands plain language and runs routine business steps, passing exceptions to your team.',
+  body: (c) => {
+    const { L, F, maybe } = c
+    const facts = [
+      ['Works with', maybe(F.amigaaIntegrations, 'Systems it connects to today')],
+      ['Languages', maybe(F.amigaaLanguages, 'Languages it handles, e.g. English and Nepali')],
+      ['Your data', maybe(F.amigaaDataHosting, 'Where customer data is stored and processed')],
+    ].filter(([, v]) => v)
+    return `<section class="hero hero-sm">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="kicker">Product</p>
+      <h1>Amigaa</h1>
+      <p class="lead">An AI platform for business automation. It handles the routine part of documents, messages and processes, and hands the judgment calls to your team.</p>
+      <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a>${F.amigaaAppUrl ? `<a class="btn btn-ghost" href="${c.esc(F.amigaaAppUrl)}" rel="noopener noreferrer">Open Amigaa</a>` : ''}</div>
+    </div>
+    ${mock()}
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="head"><h2>What it does</h2></div>
+    <div class="grid-caps">${cards(capabilities)}</div>
+  </div>
+</section>
+<section class="sec sec-tint">
+  <div class="wrap">
+    <div class="head"><h2>How it works</h2></div>
+    <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+  </div>
+</section>
+${facts.length ? `<section class="sec"><div class="wrap"><div class="head"><h2>The details</h2></div><dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></section>` : ''}
+${cta(c)}`
+  },
+}
+
+const oneerp = {
+  path: 'oneerp/',
+  title: 'OneERP: all-in-one ERP | IOXET Labs',
+  description: 'OneERP brings accounting, supply chain, HRMS, e-commerce and operations into one platform, with AI in every module.',
+  body: ({ F, maybe }) => `<section class="hero hero-sm">
+  <div class="wrap">
+    <div class="hero-copy narrow">
+      <p class="kicker">Product</p>
+      <h1>OneERP</h1>
+      <p class="lead">One platform for manufacturing, CRM, supply chain and finance. Start small with the modules you need and add more as you grow.</p>
+      <div class="actions">${ext(F.oneErpStartUrl, 'Start for free', 'btn')}${ext(F.oneErpUrl + '/pricing', 'See plans', 'btn btn-ghost')}</div>
+      <p class="fine">Already a customer? ${ext(F.oneErpLoginUrl, 'Log in to OneERP')}</p>
+    </div>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="head"><h2>Modules</h2><p>Each one works alone and shares its data with the rest.</p></div>
+    <div class="grid3">${cards(oneErpModules)}</div>
+  </div>
+</section>
+<section class="sec sec-tint">
+  <div class="wrap split-in">
+    <div><h2>Price</h2><p class="lead">${maybe(F.oneErpPricing, 'OneERP price per user or per month') || 'Plans and prices are on oneerpx.com.'}</p><p>${maybe(F.oneErpFreePlan, 'What the free start includes')}</p></div>
+    <div class="actions">${ext(F.oneErpStartUrl, 'Start for free', 'btn')}</div>
+  </div>
+</section>`,
+}
+
+const about = {
+  path: 'about/',
+  title: 'About IOXET Labs',
+  description: 'IOXET Labs is an AI-first software company in Kathmandu, Nepal, founded in 2025. It makes Amigaa and OneERP.',
+  body: ({ F, maybe, esc, PREVIEW, L }) => `<section class="hero hero-sm">
+  <div class="wrap">
+    <div class="hero-copy narrow">
+      <p class="kicker">About</p>
+      <h1>We build software that does real work.</h1>
+      <p class="lead">${esc(F.company)} is an AI-first product company in ${esc(F.city)}. We make two products: Amigaa, for automating routine work, and OneERP, for running the whole business in one place.</p>
+    </div>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <dl class="stats">
+      <div><dt>Founded</dt><dd>${esc(F.founded)}</dd></div>
+      <div><dt>Based in</dt><dd>Kathmandu</dd></div>
+      <div><dt>Products</dt><dd>2</dd></div>
+    </dl>
+  </div>
+</section>
+<section class="sec sec-tint">
+  <div class="wrap split-in">
+    <div><h2>What we care about</h2></div>
+    <div class="prose">
+      <p><b>Products, not projects.</b> We put our effort into two products and keep improving them, rather than building one-off software.</p>
+      <p><b>People stay in charge.</b> Our AI does the routine part and shows its work. Decisions that matter stay with your team.</p>
+      <p><b>Built for how business works here.</b> Our products are made in Nepal, for teams whose work does not fit tools built elsewhere.</p>
+    </div>
+  </div>
+</section>
+${
+  F.team || PREVIEW
+    ? `<section class="sec"><div class="wrap"><div class="head"><h2>Team</h2></div>${
+        F.team
+          ? `<ul class="team">${F.team.map((m) => `<li><b>${esc(m.name)}</b><span>${esc(m.role)}</span></li>`).join('')}</ul>`
+          : `<p>${maybe(null, 'Team members to show, with roles (or leave out)')}</p>`
+      }</div></section>`
+    : ''
+}
+<section class="sec"><div class="wrap"><p class="more"><a href="${L('contact/')}">Get in touch →</a></p></div></section>`,
+}
+
+const services = {
+  path: 'services/',
+  title: 'Setup and training | IOXET Labs',
+  description: 'IOXET Labs helps teams set up Amigaa and OneERP: setup, data migration, connections to existing systems and staff training.',
+  body: (c) => `<section class="hero hero-sm">
+  <div class="wrap">
+    <div class="hero-copy narrow">
+      <p class="kicker">Setup and training</p>
+      <h1>Help getting started with our products</h1>
+      <p class="lead">When you choose Amigaa or OneERP, our team can help you get it running well.</p>
+    </div>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="grid-caps">${cards([
+      ['ops', 'Setup', 'We configure the product around how your business already works.'],
+      ['box', 'Data migration', 'We move your existing records in and check they arrived complete.'],
+      ['flow', 'Connections', 'We link the product to the systems you keep using.'],
+      ['people', 'Training', 'Hands-on sessions so your staff are confident from day one.'],
+    ])}</div>
+  </div>
+</section>
+${cta(c)}`,
+}
+
+const contact = {
+  path: 'contact/',
+  title: 'Contact IOXET Labs | Book an Amigaa demo',
+  description: 'Book a demo of Amigaa or OneERP, or get in touch with IOXET Labs in Kathmandu, Nepal.',
+  body: ({ F, need, maybe, esc, has }) => {
+    const mail = has(F.email)
+      ? `mailto:${esc(F.email)}?subject=${encodeURIComponent('Amigaa demo request')}`
+      : '#demo'
+    return `<section class="hero hero-sm">
+  <div class="wrap">
+    <div class="hero-copy narrow">
+      <p class="kicker">Contact</p>
+      <h1>Talk to us</h1>
+      <p class="lead">Questions about Amigaa or OneERP, or ready to see a demo?</p>
+    </div>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap split-in">
+    <article class="plan plan-main" id="demo">
+      <h2>Book a demo</h2>
+      <p>Email us with your company name, what your team does, and one task you'd like Amigaa to take over. We'll set up a time that suits you.</p>
+      <a class="btn" href="${mail}">Email to book a demo</a>
+    </article>
+    <dl class="facts">
+      <div><dt>Email</dt><dd>${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : need(F.email, 'Contact email')}</dd></div>
+      ${maybe(F.phone, 'Phone number', (v) => `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>`).replace(/^(.+)$/s, '<div><dt>Phone</dt><dd>$1</dd></div>')}
+      <div><dt>Office</dt><dd>${maybe(F.address, 'Street address') ? maybe(F.address, 'Street address') + '<br>' : ''}${esc(F.city)}</dd></div>
+    </dl>
+  </div>
+</section>`
+  },
+}
+
+const notFound = {
+  path: '',
+  file: '404.html',
+  noindex: true,
+  title: 'Page not found | IOXET Labs',
+  description: 'This page does not exist.',
+  body: ({ L }) => `<section class="hero hero-sm">
+  <div class="wrap"><div class="hero-copy narrow">
+    <p class="kicker">404</p>
+    <h1>This page doesn't exist</h1>
+    <p class="lead">It may have moved when we rebuilt the site.</p>
+    <div class="actions"><a class="btn" href="${L('')}">Go to the home page</a></div>
+  </div></div>
+</section>`,
+}
+
+export const pages = [home, amigaa, oneerp, about, services, contact, notFound]

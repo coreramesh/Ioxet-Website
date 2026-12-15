@@ -1,0 +1,172 @@
+// Static site build for www.ioxet.com. No runtime dependencies and no JavaScript in the output.
+//   npm run build            production build into dist/ (fails if a required fact is missing)
+//   npm run build:preview    preview build into dist-preview/ (relative links, gaps shown as marked placeholders)
+import { mkdir, rm, writeFile, copyFile, readdir, readFile } from 'node:fs/promises'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
+import { facts as F } from '../src/facts.mjs'
+import { pages } from '../src/pages.mjs'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const PREVIEW = process.env.PREVIEW === '1'
+const out = join(root, PREVIEW ? 'dist-preview' : 'dist')
+
+const missing = new Map() // label -> required?
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+// A fact that must be filled before going live.
+function need(value, label) {
+  if (value != null && value !== '') return esc(value)
+  missing.set(label, true)
+  return `<mark class="ph">${esc(label)}</mark>`
+}
+// A fact that is hidden on the live site when empty.
+function maybe(value, label, render = esc) {
+  if (value != null && value !== '') return render(value)
+  if (!PREVIEW) return ''
+  if (!missing.has(label)) missing.set(label, false)
+  return `<mark class="ph">${esc(label)}</mark>`
+}
+const has = (v) => v != null && v !== ''
+
+function linker(fromPath) {
+  return (to) => {
+    const [p, hash] = to.split('#')
+    const href = PREVIEW ? relative(fromPath, p + 'index.html') || 'index.html' : '/' + p
+    return hash ? `${href}#${hash}` : href
+  }
+}
+
+function asset(fromPath, file) {
+  return PREVIEW ? relative(fromPath, file) : '/' + file
+}
+
+const nav = [
+  ['amigaa/', 'Amigaa'],
+  ['oneerp/', 'OneERP'],
+  ['#use-cases', 'Use cases'],
+  ['#pricing', 'Pricing'],
+  ['about/', 'About'],
+]
+
+function layout(page, css) {
+  const L = linker(page.path)
+  const A = (f) => asset(page.path, f)
+  const navLinks = nav
+    .map(([to, label]) => `<a href="${L(to)}"${page.path === to ? ' aria-current="page"' : ''}>${label}</a>`)
+    .join('')
+  const canonical = F.siteUrl + '/' + page.path
+  const ctx = { L, A, F, need, maybe, has, esc, PREVIEW }
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(page.title)}</title>
+${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET Labs website. It presents Amigaa, an AI automation product, and OneERP, an all-in-one ERP, with product, pricing, about and contact pages. Light, clean product-company design with blue accents.">\n' : ''}<meta name="description" content="${esc(page.description)}">${page.noindex ? '\n<meta name="robots" content="noindex">' : ''}
+<link rel="canonical" href="${canonical}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="IOXET Labs">
+<meta property="og:title" content="${esc(page.title)}">
+<meta property="og:description" content="${esc(page.description)}">
+<meta property="og:url" content="${canonical}">
+<meta name="twitter:card" content="summary">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/svg+xml" href="${A('img/favicon.svg')}">
+<link rel="preload" href="${A('fonts/plus-jakarta-sans-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${A(css)}">
+</head>
+<body>
+${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts still needed before this goes live.</div>` : ''}
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="${L('')}"><img src="${A('img/ioxet-logo.svg')}" alt="IOXET Labs" width="102" height="57"></a>
+    <nav class="main" aria-label="Main">${navLinks}</nav>
+    <a class="btn btn-sm desk" href="${L('contact/#demo')}">Book a demo</a>
+    <details class="mob">
+      <summary aria-label="Menu"><span></span><span></span><span></span></summary>
+      <nav aria-label="Mobile">${navLinks}<a class="btn" href="${L('contact/#demo')}">Book a demo</a></nav>
+    </details>
+  </div>
+</header>
+<main id="main">
+${page.body(ctx)}
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="${A('img/ioxet-logo.svg')}" alt="IOXET Labs" width="102" height="57">
+      <p>${esc(F.company)} builds AI and business software in ${esc(F.city)}.</p>
+    </div>
+    <div>
+      <h2>Products</h2>
+      <a href="${L('amigaa/')}">Amigaa</a>
+      <a href="${L('oneerp/')}">OneERP</a>
+    </div>
+    <div>
+      <h2>Company</h2>
+      <a href="${L('about/')}">About</a>
+      <a href="${L('services/')}">Setup and training</a>
+      <a href="${L('contact/')}">Contact</a>
+    </div>
+    <div>
+      <h2>Get in touch</h2>
+      ${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : `<span>${need(F.email, 'Contact email')}</span>`}
+      ${maybe(F.linkedin, 'LinkedIn page link', (v) => `<a href="${esc(v)}" rel="noopener noreferrer">LinkedIn</a>`)}
+    </div>
+  </div>
+  <div class="wrap foot-base">© ${new Date().getFullYear()} ${esc(F.company)}</div>
+</footer>
+</body>
+</html>
+`
+}
+
+async function copyDir(from, to) {
+  await mkdir(to, { recursive: true })
+  for (const e of await readdir(from, { withFileTypes: true })) {
+    const s = join(from, e.name), d = join(to, e.name)
+    if (e.isDirectory()) await copyDir(s, d)
+    else await copyFile(s, d)
+  }
+}
+
+await rm(out, { recursive: true, force: true })
+await mkdir(out, { recursive: true })
+await copyDir(join(root, 'src/fonts'), join(out, 'fonts'))
+await copyDir(join(root, 'src/img'), join(out, 'img'))
+
+// Fingerprint the stylesheet so it can be cached for a year.
+const css = await readFile(join(root, 'src/styles.css'))
+const cssName = `styles.${createHash('sha256').update(css).digest('hex').slice(0, 10)}.css`
+await writeFile(join(out, cssName), css)
+
+for (const page of pages) {
+  const html = layout(page, cssName)
+  const file = page.file ? join(out, page.file) : join(out, page.path, 'index.html')
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, html)
+}
+
+const listed = pages.filter((p) => !p.file && !p.noindex)
+await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${F.siteUrl}/sitemap.xml\n`)
+const today = new Date().toISOString().slice(0, 10)
+await writeFile(
+  join(out, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    listed.map((p) => `  <url><loc>${F.siteUrl}/${p.path}</loc><lastmod>${today}</lastmod></url>`).join('\n') +
+    `\n</urlset>\n`,
+)
+
+const required = [...missing].filter(([, r]) => r).map(([l]) => l)
+const optional = [...missing].filter(([, r]) => !r).map(([l]) => l)
+console.log(`Built ${pages.length} pages into ${relative(root, out)}/`)
+if (required.length) console.log(`\nStill needed before going live (${required.length}):\n- ` + required.join('\n- '))
+if (optional.length) console.log(`\nOptional, hidden on the live site until filled (${optional.length}):\n- ` + optional.join('\n- '))
+if (!PREVIEW && required.length) {
+  console.error('\nProduction build stopped: fill the facts above in src/facts.mjs first.')
+  process.exit(1)
+}
