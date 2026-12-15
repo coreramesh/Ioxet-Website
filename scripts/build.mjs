@@ -83,7 +83,7 @@ ${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET La
 ${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts still needed before this goes live.</div>` : ''}
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="${L('')}"><img src="${A('img/ioxet-logo.svg')}" alt="IOXET Labs" width="102" height="57"></a>
+    <a class="brand" href="${L('')}"><img src="${A('img/ioxet-labs.svg')}" alt="IOXET Labs home" width="199" height="36"></a>
     <nav class="main" aria-label="Main">${navLinks}</nav>
     <a class="btn btn-sm desk" href="${L('contact/#demo')}">Book a demo</a>
     <details class="mob">
@@ -98,7 +98,7 @@ ${page.body(ctx)}
 <footer class="foot">
   <div class="wrap foot-in">
     <div class="foot-brand">
-      <img src="${A('img/ioxet-logo.svg')}" alt="IOXET Labs" width="102" height="57">
+      <img src="${A('img/ioxet-labs-white.svg')}" alt="IOXET Labs" width="199" height="36">
       <p>${esc(F.company)} builds AI and business software in ${esc(F.city)}.</p>
     </div>
     <div>

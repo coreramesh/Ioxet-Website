@@ -56,7 +56,7 @@ mark.ph { background: var(--amber-l); color: #6b4300; border: 1.5px dashed #e0a4
 /* Header */
 .top { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, .94); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
 .top-in { display: flex; align-items: center; gap: 28px; height: 68px; }
-.brand img { height: 40px; width: auto; }
+.brand img { display: block; height: 36px; width: auto; }
 .main { display: flex; gap: 26px; margin-left: auto; }
 .main a, .mob nav a:not(.btn) { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
 .main a:hover, .main a[aria-current] { color: var(--blue); }
@@ -178,7 +178,7 @@ mark.ph { background: var(--amber-l); color: #6b4300; border: 1.5px dashed #e0a4
 .foot h2 { color: #fff; font-size: 15px; margin-bottom: 12px; letter-spacing: 0; }
 .foot a, .foot span { display: block; color: #c5d0dc; text-decoration: none; padding: 4px 0; }
 .foot a:hover { color: #fff; }
-.foot-brand img { height: 40px; width: auto; background: #fff; border-radius: 8px; padding: 4px 8px; box-sizing: content-box; margin-bottom: 14px; }
+.foot-brand img { display: block; height: 36px; width: auto; margin-bottom: 14px; }
 .foot-brand p { max-width: 34ch; }
 .foot-base { margin-top: 40px; padding-top: 20px; border-top: 1px solid #23364a; font-size: 14px; color: #93a3b5; }
 
@@ -192,6 +192,7 @@ mark.ph { background: var(--amber-l); color: #6b4300; border: 1.5px dashed #e0a4
   .foot-brand { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) {
+  .brand img { height: 30px; }
   .chips { grid-template-columns: minmax(0, 1fr); }
   .stats { grid-template-columns: minmax(0, 1fr); }
   .facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
