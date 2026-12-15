@@ -74,7 +74,7 @@ mark.ph { background: var(--amber-l); color: #6b4300; border: 1.5px dashed #e0a4
 }
 
 /* Buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 700; text-decoration: none; border: 1.5px solid var(--blue); transition: background .15s, transform .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 700; text-decoration: none; border: 1.5px solid var(--blue); transition: background .15s, translate .15s; }
 .btn:hover { background: var(--blue-d); border-color: var(--blue-d); color: #fff; }
 .btn-sm { min-height: 42px; padding: 0 18px; font-size: 15px; }
 .btn-ghost { background: #fff; color: var(--blue); border-color: #bcd5ea; }
@@ -227,3 +227,43 @@ mark.ph { background: var(--amber-l); color: #6b4300; border: 1.5px dashed #e0a4
 .calc-dl div { grid-template-columns: minmax(0, 1fr) auto; }
 .calc-dl dd { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 @media (max-width: 900px) { .calc { grid-template-columns: 1fr; } .calc-out { position: static; } }
+
+/* Motion. CSS only, so it needs no script and the CSP stays as it is. Everything is visible
+   without it: browsers that don't support scroll-driven animations simply show the content,
+   and people who ask for reduced motion get none of it. */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes reveal { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(24, 121, 78, 0); } 50% { box-shadow: 0 0 0 5px rgba(24, 121, 78, .12); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* On load: the hero text rises in line by line, then the chat illustration plays out. */
+  .hero-copy > * { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .hero-copy > :nth-child(2) { animation-delay: .08s; }
+  .hero-copy > :nth-child(3) { animation-delay: .16s; }
+  .hero-copy > :nth-child(4) { animation-delay: .24s; }
+  .hero-copy > :nth-child(n+5) { animation-delay: .32s; }
+  .mock { animation: rise .8s .2s cubic-bezier(.2, .7, .2, 1) both; }
+  .mock .msg.me { animation: pop .45s .6s ease-out both; }
+  .mock .msg.ai { animation: pop .45s 1.1s ease-out both; }
+  .mock .row { animation: pop .4s ease-out both; }
+  .mock .row:nth-child(1) { animation-delay: 1.6s; }
+  .mock .row:nth-child(2) { animation-delay: 1.85s; }
+  .mock .row:nth-child(3) { animation-delay: 2.1s; }
+  .mock .row em.ok { animation: glow 2.4s 2.6s ease-in-out 2; }
+
+  /* Hover: cards lift a little. This uses translate, not transform, so it adds to the scroll animation. */
+  .card, .case, .plan, .team li, .steps li { transition: translate .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .card:hover, .case:hover, .plan:hover, .team li:hover, .steps li:hover { translate: 0 -3px; box-shadow: 0 12px 28px rgba(13, 27, 42, .08); border-color: #cfdcea; }
+  .btn:hover { translate: 0 -1px; }
+
+  /* On scroll: sections and cards fade up as they come into view. */
+  @supports (animation-timeline: view()) {
+    .sec .head, .sec .split-in > *, .card, .case, .plan, .steps li, .team li, .stats > div,
+    .chips li, .facts div, .cta-in, .calc-form fieldset, .prose > * {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
