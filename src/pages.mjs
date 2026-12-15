@@ -162,6 +162,7 @@ ${useCases(c)}
         <p class="price">${maybe(F.amigaaPricing, 'Amigaa price, e.g. "From NPR X per month"', (v) => c.esc(v)) || 'Plans for every size'}</p>
         <ul><li>Subscription plans for your team</li><li>Top up credits any time without changing your plan</li><li>Enterprise: custom pricing for your needs</li>${maybe(F.amigaaTrial, 'Trial or pilot offer', (v) => `<li>${c.esc(v)}</li>`)}</ul>
         <a class="btn" href="${L('contact/#demo')}">Book a demo</a>
+        <p class="fine"><a href="${L('roi-calculator/')}">Compare it with your staff costs</a></p>
       </article>
       <article class="plan">
         <h3>OneERP</h3>
@@ -373,6 +374,74 @@ const contact = {
   },
 }
 
+// Savings calculator. Every figure comes from the visitor's own inputs; the defaults are
+// only starting values they can change. The Amigaa price is a fact (amigaaMonthlyPrice).
+const roi = {
+  path: 'roi-calculator/',
+  script: true,
+  title: 'Savings calculator: staff cost vs Amigaa | IOXET Labs',
+  description: 'Compare the yearly cost of answering customer chats and enquiries with staff against an Amigaa plan, using your own salaries and costs.',
+  body: ({ F, maybe, has, esc, L }) => {
+    const field = (id, label, value, attrs = '', hint = '') =>
+      `<div class="fld"><label for="${id}">${label}</label><input id="${id}" name="${id}" type="number" inputmode="decimal" value="${value}" ${attrs}>${hint ? `<small>${hint}</small>` : ''}</div>`
+    const price = has(F.amigaaMonthlyPrice) ? esc(F.amigaaMonthlyPrice) : ''
+    return `<section class="hero hero-sm">
+  <div class="wrap">
+    <div class="hero-copy narrow">
+      <p class="kicker">Amigaa</p>
+      <h1>Staff cost vs Amigaa</h1>
+      <p class="lead">Put in your own salaries and costs to compare a year of handling customer chats and enquiries with staff against a year of Amigaa.</p>
+    </div>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap calc">
+    <form class="calc-form" id="roi" novalidate>
+      <fieldset>
+        <legend>Your team</legend>
+        ${field('staff', 'People answering chats and enquiries', '3', 'min="1" step="1"')}
+        ${field('salary', 'Monthly salary per person (NPR)', '20000', 'min="0" step="100"')}
+        ${field('basic', 'Basic salary share (%)', '62.25', 'min="0" max="100" step="0.01"', 'The part of the salary that counts as basic pay. The festival bonus and SSF are worked out on it.')}
+        <div class="chk"><input id="ssf" name="ssf" type="checkbox" checked><label for="ssf">Employer SSF contribution (20% of basic salary)</label></div>
+      </fieldset>
+      <fieldset>
+        <legend>Insurance per person</legend>
+        ${field('med', 'Medical cover (NPR)', '100000', 'min="0" step="1000"')}
+        ${field('medRate', 'Medical premium rate (%)', '2.45', 'min="0" max="100" step="0.01"')}
+        ${field('acc', 'Accident cover (NPR)', '100000', 'min="0" step="1000"')}
+        ${field('accRate', 'Accident premium rate (%)', '0.25', 'min="0" max="100" step="0.01"')}
+      </fieldset>
+      <fieldset>
+        <legend>Amigaa</legend>
+        ${field('amigaa', 'Amigaa plan per month (NPR)', price, 'min="0" step="100"', has(F.amigaaMonthlyPrice) ? 'Change it to the plan you would choose.' : `Enter the price of the plan you would choose. ${maybe(F.amigaaMonthlyPrice, 'Amigaa monthly price (the old calculator used NPR 10,000)')}`)}
+      </fieldset>
+    </form>
+    <div class="calc-out" aria-live="polite">
+      <p class="calc-js">Turn on JavaScript in your browser to see the results.</p>
+      <div class="calc-res" hidden>
+        <p class="calc-label">Difference per year</p>
+        <p class="calc-big" id="r-diff">-</p>
+        <p class="calc-sub" id="r-note"></p>
+        <dl class="facts calc-dl">
+          <div><dt>Staff, per year</dt><dd id="r-staff">-</dd></div>
+          <div><dt>Amigaa, per year</dt><dd id="r-amigaa">-</dd></div>
+        </dl>
+        <p class="calc-label">Staff cost per year</p>
+        <dl class="facts calc-dl">
+          <div><dt>Salaries</dt><dd id="r-sal">-</dd></div>
+          <div><dt>Festival bonus</dt><dd id="r-bonus">-</dd></div>
+          <div><dt>SSF</dt><dd id="r-ssf">-</dd></div>
+          <div><dt>Insurance</dt><dd id="r-ins">-</dd></div>
+        </dl>
+      </div>
+      <p class="fine">The festival bonus is one month of basic salary a year. Amigaa answers customer chats and enquiries; it doesn't do everything a person on your team does, so treat this as a rough guide.</p>
+      <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a></div>
+    </div>
+  </div>
+</section>`
+  },
+}
+
 const notFound = {
   path: '',
   file: '404.html',
@@ -389,4 +458,4 @@ const notFound = {
 </section>`,
 }
 
-export const pages = [home, amigaa, oneerp, about, services, contact, notFound]
+export const pages = [home, amigaa, oneerp, roi, about, services, contact, notFound]

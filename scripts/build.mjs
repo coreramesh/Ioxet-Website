@@ -1,4 +1,5 @@
-// Static site build for www.ioxet.com. No runtime dependencies and no JavaScript in the output.
+// Static site build for www.ioxet.com. No runtime dependencies. The only JavaScript in the output is the
+// self-hosted savings calculator (src/roi.js), loaded on that one page.
 //   npm run build            production build into dist/ (fails if a required fact is missing)
 //   npm run build:preview    preview build into dist-preview/ (relative links, gaps shown as marked placeholders)
 import { mkdir, rm, writeFile, copyFile, readdir, readFile } from 'node:fs/promises'
@@ -54,7 +55,7 @@ const nav = [
   ['about/', 'About'],
 ]
 
-function layout(page, css) {
+function layout(page, css, js) {
   const L = linker(page.path)
   const A = (f) => asset(page.path, f)
   const navLinks = nav
@@ -80,7 +81,7 @@ ${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET La
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/svg+xml" href="${A('img/favicon.svg')}">
 <link rel="preload" href="${A('fonts/plus-jakarta-sans-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${A(css)}">
+<link rel="stylesheet" href="${A(css)}">${page.script ? `\n<script src="${A(js)}" defer></script>` : ''}
 </head>
 <body>
 ${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts still needed before this goes live.</div>` : ''}
@@ -149,9 +150,12 @@ await copyDir(join(root, 'src/img'), join(out, 'img'))
 const css = await readFile(join(root, 'src/styles.css'))
 const cssName = `styles.${createHash('sha256').update(css).digest('hex').slice(0, 10)}.css`
 await writeFile(join(out, cssName), css)
+const js = await readFile(join(root, 'src/roi.js'))
+const jsName = `roi.${createHash('sha256').update(js).digest('hex').slice(0, 10)}.js`
+await writeFile(join(out, jsName), js)
 
 for (const page of pages) {
-  const html = layout(page, cssName)
+  const html = layout(page, cssName, jsName)
   const file = page.file ? join(out, page.file) : join(out, page.path, 'index.html')
   await mkdir(dirname(file), { recursive: true })
   await writeFile(file, html)
