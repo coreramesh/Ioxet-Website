@@ -11,6 +11,14 @@ import { pages } from '../src/pages.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PREVIEW = process.env.PREVIEW === '1'
+// Where the site sits on the server: '/' for the live site, or a path such as '/new-preview/'
+// to view a build at ioxet.com/new-preview/ before it replaces the live site.
+const BASE = process.env.BASE_PATH || '/'
+if (!/^\/([a-z0-9-]+\/)*$/.test(BASE)) {
+  console.error(`BASE_PATH must look like /new-preview/ (got ${BASE})`)
+  process.exit(1)
+}
+const SUBPATH = BASE !== '/'
 const out = join(root, PREVIEW ? 'dist-preview' : 'dist')
 
 const missing = new Map() // label -> required?
@@ -35,13 +43,13 @@ const has = (v) => v != null && v !== ''
 function linker(fromPath) {
   return (to) => {
     const [p, hash] = to.split('#')
-    const href = PREVIEW ? relative(fromPath, p + 'index.html') || 'index.html' : '/' + p
+    const href = PREVIEW ? relative(fromPath, p + 'index.html') || 'index.html' : BASE + p
     return hash ? `${href}#${hash}` : href
   }
 }
 
 function asset(fromPath, file) {
-  return PREVIEW ? relative(fromPath, file) : '/' + file
+  return PREVIEW ? relative(fromPath, file) : BASE + file
 }
 
 // The use-cases section is left out of the live site until a case is filled in,
@@ -69,7 +77,7 @@ function layout(page, css, js) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(page.title)}</title>
-${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET Labs website. It presents Amigaa, a no-code AI chatbot builder, and OneERP, an all-in-one ERP, with product, pricing, about and contact pages. Light, clean product-company design with blue accents.">\n' : ''}<meta name="description" content="${esc(page.description)}">${page.noindex ? '\n<meta name="robots" content="noindex">' : ''}
+${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET Labs website. It presents Amigaa, a no-code AI chatbot builder, and OneERP, an all-in-one ERP, with product, pricing, about and contact pages. Light, clean product-company design with blue accents.">\n' : ''}<meta name="description" content="${esc(page.description)}">${page.noindex || SUBPATH ? '\n<meta name="robots" content="noindex">' : ''}
 <link rel="canonical" href="${canonical}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IOXET Labs">
@@ -173,7 +181,7 @@ await writeFile(
 
 const required = [...missing].filter(([, r]) => r).map(([l]) => l)
 const optional = [...missing].filter(([, r]) => !r).map(([l]) => l)
-console.log(`Built ${pages.length} pages into ${relative(root, out)}/`)
+console.log(`Built ${pages.length} pages into ${relative(root, out)}/${SUBPATH ? ` for ${BASE}` : ''}`)
 if (required.length) console.log(`\nStill needed before going live (${required.length}):\n- ` + required.join('\n- '))
 if (optional.length) console.log(`\nOptional, hidden on the live site until filled (${optional.length}):\n- ` + optional.join('\n- '))
 if (!PREVIEW && required.length) {

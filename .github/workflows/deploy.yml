@@ -1,10 +1,17 @@
 name: Deploy to Oracle server
 
 # Runs on every push to main, and can also be started by hand from the Actions tab.
+# Started by hand with base_path set (for example /new-preview/), it builds the site to be served
+# from that path, so a branch can be viewed at ioxet.com/new-preview/ before it goes live.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      base_path:
+        description: 'Path the site is served from: / for the live site, or for example /new-preview/'
+        required: false
+        default: '/'
 
 # Only one deploy at a time; a newer push waits for the running one.
 concurrency:
@@ -57,6 +64,8 @@ jobs:
         run: npm ci
 
       - name: Build
+        env:
+          BASE_PATH: ${{ inputs.base_path || '/' }}
         run: npm run build
 
       - name: Set up SSH
