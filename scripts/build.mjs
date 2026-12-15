@@ -43,10 +43,13 @@ function asset(fromPath, file) {
   return PREVIEW ? relative(fromPath, file) : '/' + file
 }
 
+// The use-cases section is left out of the live site until a case is filled in,
+// so its menu link is left out too (it would point at nothing).
+const hasUseCases = F.useCases.some((u) => has(u.automated) && has(u.result))
 const nav = [
   ['amigaa/', 'Amigaa'],
   ['oneerp/', 'OneERP'],
-  ['#use-cases', 'Use cases'],
+  ...(PREVIEW || hasUseCases ? [['#use-cases', 'Use cases']] : []),
   ['#pricing', 'Pricing'],
   ['about/', 'About'],
 ]
