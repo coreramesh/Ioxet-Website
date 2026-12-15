@@ -23,7 +23,7 @@ const stats = [
 ]
 
 interface HeroSectionProps {
-  onProjectClick: (project: typeof portfolioImages[0]) => void
+  onProjectClick?: (project: typeof portfolioImages[0]) => void
 }
 
 const HeroSection = ({ onProjectClick }: HeroSectionProps) => {
@@ -268,7 +268,7 @@ const HeroSection = ({ onProjectClick }: HeroSectionProps) => {
                           overflow="hidden"
                           cursor="pointer"
                           transition="all 0.3s ease"
-                          onClick={() => onProjectClick(item)}
+                          onClick={() => onProjectClick?.(item)}
                           _hover={{
                             transform: "translateY(-4px)",
                             shadow: "2xl"
@@ -407,7 +407,7 @@ const HeroSection = ({ onProjectClick }: HeroSectionProps) => {
                           overflow="hidden"
                           cursor="pointer"
                           transition="all 0.3s ease"
-                          onClick={() => onProjectClick(item)}
+                          onClick={() => onProjectClick?.(item)}
                           _hover={{
                             transform: "translateY(-2px)",
                             shadow: "lg"
