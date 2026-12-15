@@ -294,9 +294,9 @@ const about = {
 </section>
 ${
   F.team || PREVIEW
-    ? `<section class="sec"><div class="wrap"><div class="head"><h2>Team</h2></div>${
+    ? `<section class="sec"><div class="wrap"><div class="head"><h2>Leadership team</h2></div>${
         F.team
-          ? `<ul class="team">${F.team.map((m) => `<li>${m.photo ? `<img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy">` : ''}<b>${esc(m.name)}</b><span>${esc(m.position)}</span></li>`).join('')}</ul>`
+          ? `<ul class="team">${F.team.map((m) => `<li>${m.photo ? `<img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy">` : ''}<b>${esc(m.name)}</b><span>${esc(m.position)}</span>${m.bio ? `<p>${esc(m.bio)}</p>` : ''}${m.links?.length ? `<p class="team-links">${m.links.map((u) => `<a href="${esc(u)}" rel="noopener noreferrer">${u.includes('linkedin.com') ? 'LinkedIn' : u.includes('x.com') ? 'X' : 'Profile'}<span class="sr"> profile of ${esc(m.name)}</span></a>`).join(' · ')}</p>` : ''}</li>`).join('')}</ul>`
           : `<p>${maybe(null, 'Team members to show, with roles (or leave out)')}</p>`
       }</div></section>`
     : ''

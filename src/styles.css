@@ -168,10 +168,14 @@ mark.ph { background: var(--amber-l); color: #6b4300; border: 1.5px dashed #e0a4
 .facts dt { font-weight: 700; }
 .facts dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 
-.team { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
-.team li { border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 2px; }
+.team { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.team li { border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 2px; }
 .team img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: calc(var(--r) - 6px); margin-bottom: 12px; background: var(--blue-l); }
-.team span { color: var(--muted); font-size: 15px; }
+.team b { font-size: 18px; }
+.team li > span { color: var(--blue); font-weight: 600; font-size: 15px; }
+.team p { margin: 10px 0 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+.team .team-links { margin-top: auto; padding-top: 12px; font-weight: 600; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Footer */
 .foot { background: var(--ink); color: #c5d0dc; padding: 56px 0 24px; font-size: 15px; }

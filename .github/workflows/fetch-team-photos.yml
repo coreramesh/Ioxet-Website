@@ -2,6 +2,7 @@ name: Fetch team photos (one-off)
 
 # Copies the team photos from the old site folder on the server so they can be
 # added to the repo. Read-only on the server. Remove this file after one run.
+# (Run 2: commits them to this branch, since the artifact host isn't reachable here.)
 on:
   push:
     branches: [claude/project-thread-b8hg4o]
@@ -10,6 +11,8 @@ on:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
       SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -17,6 +20,8 @@ jobs:
       SSH_PORT: ${{ secrets.SSH_PORT }}
       SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
     steps:
+      - uses: actions/checkout@v4
+
       - name: Set up SSH
         run: |
           mkdir -p ~/.ssh
@@ -95,11 +100,14 @@ jobs:
           rsync -rltv -e "$SSH_CMD" "$SSH_USER@$SSH_HOST:/var/www/ioxet/teams/" photos/
           ls -la photos
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: team-photos
-          path: photos/
-          retention-days: 1
+      - name: Commit photos to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          mkdir -p tmp-team-photos && cp photos/* tmp-team-photos/
+          git add tmp-team-photos
+          git commit -m "Team photos copied from the server (temporary, to be resized)"
+          git push origin HEAD:claude/project-thread-b8hg4o
 
       - name: Clean up key
         if: always()

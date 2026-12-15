@@ -46,5 +46,50 @@ export const facts = {
   ],
 
   // About page
-  team: null, // [{ name, position, photo }] photo is a file in src/img/team/; null hides the team block
+  // From the live site's team API (api.ioxet.com/api/team/), read by Ramesh on the server 15 Dec 2026.
+  // "Mr." dropped from names and bios for consistency; repeated links removed.
+  team: [
+    {
+      name: 'Suresh Bhandari',
+      position: 'Founder and CEO',
+      bio: "Suresh Bhandari brings over 25 years of experience across ICT, business consulting, and alternative energy sectors. He has advised and operated businesses across multiple industries, with strong expertise in financial management, accounting, and enterprise structuring.",
+      links: ['https://www.linkedin.com/in/sureshbhandari/', 'https://x.com/sureshbhandari2'],
+      photo: 'suresh.webp',
+    },
+    {
+      name: 'Divyendu Bhatt',
+      position: 'Chief Architect and CTO',
+      bio: "Divyendu Bhatt is a globally seasoned cybersecurity executive with over 25 years of experience securing large-scale enterprise and financial systems. His career includes senior leadership roles at world leaders like BCG, JP Morgan Chase, PayTM Money, and Hewlett Packard Enterprise.",
+      links: ['https://www.linkedin.com/in/d-bhatt12/'],
+      photo: 'divyendu.webp',
+    },
+    {
+      name: 'Abiral Bhandari',
+      position: 'Co-Founder & Engineer',
+      bio: "Abiral Bhandari brings a strong background in system analysis, architecture planning, and project execution, complemented by early experience in robotics. He specializes in translating business and security requirements into scalable technical architectures and delivery plans.",
+      links: ['https://www.linkedin.com/in/abiralbhandari/'],
+      photo: 'abiral.webp',
+    },
+    {
+      name: 'Tejash Raj Katuwal',
+      position: 'Co-Founder & Engineer',
+      bio: "Tejash Raj Katuwal is an AI engineer focused on building practical, production-ready intelligence systems. He has developed multiple AI-driven products and proof-of-concepts, with hands-on experience in applying machine learning models to real-world use cases.",
+      links: ['https://www.linkedin.com/in/tejash-katuwal/'],
+      photo: 'tejash.webp',
+    },
+    {
+      name: 'Nibesh Suwal',
+      position: 'Co-Founder & Engineer',
+      bio: "Nibesh Suwal is a backend-focused architecture engineer with deep involvement in designing secure, scalable system infrastructures. He combines architectural planning with hands-on backend development, ensuring design decisions are grounded in execution reality.",
+      links: ['https://www.linkedin.com/in/nibesh-suwal/'],
+      photo: 'nibesh.webp',
+    },
+    {
+      name: 'Ritesh Raj Pandit',
+      position: 'Co-Founder & Engineer',
+      bio: "Ritesh Raj Pandit leads product experience and interface design, bridging business logic with user-centered engineering by translating complex security workflows into intuitive, functional, and visually refined interfaces. He also plays a key role in defining business flows and product logic that guide engineering teams.",
+      links: ['https://www.linkedin.com/in/riteshrajpandit/'],
+      photo: 'ritesh.webp',
+    },
+  ],
 }
