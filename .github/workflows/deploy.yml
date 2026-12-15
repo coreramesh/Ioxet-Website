@@ -1,0 +1,85 @@
+name: Deploy to Oracle server
+
+# Runs on every push to main, and can also be started by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Only one deploy at a time; a newer push waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      # Optional: SSH_PORT (defaults to 22) and SSH_KNOWN_HOSTS (pins the server's host key).
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+
+    steps:
+      - name: Check deploy secrets
+        id: secrets
+        run: |
+          missing=""
+          for name in SSH_PRIVATE_KEY SSH_HOST SSH_USER DEPLOY_PATH; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Deploy secrets missing::Add these repository secrets in Settings > Secrets and variables > Actions:$missing"
+            exit 1
+          fi
+          case "$DEPLOY_PATH" in
+            /*) ;;
+            *) echo "::error title=Bad DEPLOY_PATH::DEPLOY_PATH must be an absolute folder, for example /var/www/ioxet.com"; exit 1 ;;
+          esac
+          trimmed="${DEPLOY_PATH%/}"
+          if [ -z "$trimmed" ] || [ "$(echo "$trimmed" | tr -cd '/' | wc -c)" -lt 2 ]; then
+            echo "::error title=Unsafe DEPLOY_PATH::DEPLOY_PATH must be at least two folders deep (for example /var/www/ioxet.com), so a deploy can never wipe a top-level folder."
+            exit 1
+          fi
+          echo "path=$trimmed" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          port="${SSH_PORT:-22}"
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$port" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          echo "SSH_CMD=ssh -i $HOME/.ssh/deploy_key -p $port -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
+
+      - name: Upload site
+        env:
+          TARGET: ${{ steps.secrets.outputs.path }}
+        run: |
+          # --delete only removes old files inside the deploy folder itself.
+          rsync -rlvz --delete --omit-dir-times -e "$SSH_CMD" dist/ "$SSH_USER@$SSH_HOST:$TARGET/"
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
