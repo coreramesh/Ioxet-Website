@@ -65,7 +65,7 @@ function layout(page, css) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(page.title)}</title>
-${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET Labs website. It presents Amigaa, an AI automation product, and OneERP, an all-in-one ERP, with product, pricing, about and contact pages. Light, clean product-company design with blue accents.">\n' : ''}<meta name="description" content="${esc(page.description)}">${page.noindex ? '\n<meta name="robots" content="noindex">' : ''}
+${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET Labs website. It presents Amigaa, a no-code AI chatbot builder, and OneERP, an all-in-one ERP, with product, pricing, about and contact pages. Light, clean product-company design with blue accents.">\n' : ''}<meta name="description" content="${esc(page.description)}">${page.noindex ? '\n<meta name="robots" content="noindex">' : ''}
 <link rel="canonical" href="${canonical}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IOXET Labs">

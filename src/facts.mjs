@@ -19,15 +19,15 @@ export const facts = {
   facebook: 'https://www.facebook.com/ioxet',
   x: 'https://x.com/ioxetlabs',
 
-  // Amigaa
-  amigaaOneLiner: null, // one sentence: what Amigaa is, in your words
-  amigaaAudience: null, // who it is for, e.g. "banks and cooperatives", "distributors", "SMEs"
-  amigaaIntegrations: null, // systems it connects to today, e.g. "OneERP, Gmail, Excel"
+  // Amigaa (wording from the amigaa.com build on the server, read by Ramesh 15 Dec 2026)
+  amigaaUrl: 'https://www.amigaa.com',
+  amigaaOneLiner: 'Build AI chatbots for your business without writing code.',
+  amigaaAudience: 'Businesses, big or small',
+  amigaaIntegrations: 'Your website (one script tag), WhatsApp, Messenger and Instagram; Google, Outlook and Zoho mailboxes for the email agent; your own systems through an API endpoint for leads',
   amigaaLanguages: null, // e.g. "English and Nepali"
   amigaaDataHosting: null, // where customer data is stored and processed
-  amigaaPricing: null, // e.g. "From NPR X per month"
-  amigaaTrial: null, // e.g. "14-day free trial" or "Free pilot for the first month"
-  amigaaAppUrl: null, // address where people sign in or try Amigaa, if any
+  amigaaPricing: null, // amigaa.com has subscription plans, top-up credits and custom Enterprise pricing, but no figures were found; e.g. "From NPR X per month"
+  amigaaTrial: null, // e.g. "14-day free trial", if there is one
 
   // OneERP (from oneerpx.com, checked 15 Dec 2026)
   oneErpUrl: 'https://www.oneerpx.com',

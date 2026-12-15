@@ -25,17 +25,18 @@ const cards = (items) =>
   items.map(([ic, h, p]) => `<article class="card"><span class="ic">${icon[ic]}</span><h3>${h}</h3><p>${p}</p></article>`).join('')
 
 const capabilities = [
-  ['doc', 'Reads documents', 'Pulls the figures and fields you need out of invoices, forms and letters, and puts them where they belong.'],
-  ['chat', 'Understands plain language', 'Answers questions from staff and customers, and takes requests the way people write them.'],
-  ['eye', 'Checks images', 'Recognises what is in a photo or scan, for visual checks and quality control.'],
-  ['flow', 'Runs routine steps', 'Moves work between people and systems in the order you set, without someone copying data across.'],
-  ['chart', 'Flags what needs a person', 'Spots what looks unusual and brings it to the right person, with the reason.'],
+  ['doc', 'Learns your business', 'Train it on your documents, web pages (it can crawl a whole site), FAQs and your own instructions.'],
+  ['chat', 'Answers on every channel', 'One chatbot for your website, Messenger, WhatsApp and Instagram, answering customers at any hour.'],
+  ['people', 'Captures leads', 'Chats become leads, delivered to your team or straight into your own system through an API endpoint.'],
+  ['flow', 'Email agent', 'Connect a Google, Outlook or Zoho mailbox and let an AI email agent help with your inbox.'],
+  ['ops', 'Your brand, your rules', 'Set the name, icon, colours and how it behaves. No code required.'],
+  ['chart', 'Usage and analytics', 'See conversations, busy hours and usage for each agent, and add teams as you grow.'],
 ]
 
 const steps = [
-  ['Connect', 'Point Amigaa at the documents, inbox or system the work starts from.'],
-  ['Set the task', 'Describe the job and show a few examples of it done right.'],
-  ['Check and run', 'Amigaa does the routine part. Anything it is unsure about comes to your team to decide.'],
+  ['Build and train', 'Add your documents, web pages and FAQs so Amigaa knows your business.'],
+  ['Set its behaviour', 'Choose its name, look and how it should answer your customers.'],
+  ['Deploy everywhere', 'Add it to your website with one script tag, then connect WhatsApp, Messenger and Instagram.'],
 ]
 
 const oneErpModules = [
@@ -48,14 +49,14 @@ const oneErpModules = [
 ]
 
 function mock() {
-  return `<figure class="mock" aria-label="Illustration of Amigaa handling a request">
-  <div class="mock-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Amigaa</b></div>
-  <div class="msg me">Read today's supplier invoices and post them to accounts.</div>
-  <div class="msg ai"><strong>14 invoices read.</strong> 12 are posted. 2 need a look: their totals don't match the purchase orders.</div>
+  return `<figure class="mock" aria-label="Illustration of an Amigaa chatbot answering a customer">
+  <div class="mock-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Amigaa · WhatsApp</b></div>
+  <div class="msg me">Do you deliver to Pokhara? I need 50 units for my shop.</div>
+  <div class="msg ai"><strong>Yes, we deliver to Pokhara.</strong> Can I take your name and number so our sales team can send you a quote for 50 units?</div>
   <div class="rows">
-    <div class="row"><span>INV-2291 · Himal Traders</span><em class="ok">Posted</em></div>
-    <div class="row"><span>INV-2292 · Koshi Supplies</span><em class="warn">Check total</em></div>
-    <div class="row"><span>INV-2295 · Lumbini Agro</span><em class="ok">Posted</em></div>
+    <div class="row"><span>New lead · Sita K. · 50 units</span><em class="ok">Captured</em></div>
+    <div class="row"><span>Quote request</span><em class="ok">Sent to sales</em></div>
+    <div class="row"><span>Price question outside the FAQs</span><em class="warn">For your team</em></div>
   </div>
   <figcaption>Illustration. Names and figures are made up.</figcaption>
 </figure>`
@@ -85,8 +86,8 @@ function useCases({ F, maybe, has, PREVIEW }) {
 function cta({ L }) {
   return `<section class="cta">
   <div class="wrap cta-in">
-    <h2>See Amigaa on your own work</h2>
-    <p>Bring one task your team repeats every week. We'll show you how Amigaa would handle it.</p>
+    <h2>See Amigaa on your own business</h2>
+    <p>Tell us your website and the questions customers ask most. We'll show you an Amigaa chatbot trained on them.</p>
     <a class="btn btn-light" href="${L('contact/#demo')}">Book a demo</a>
   </div>
 </section>`
@@ -94,17 +95,17 @@ function cta({ L }) {
 
 const home = {
   path: '',
-  title: 'Amigaa by IOXET Labs: AI that takes routine work off your team',
+  title: 'Amigaa by IOXET Labs: AI chatbots that answer customers and capture leads',
   description:
-    'IOXET Labs makes Amigaa, an AI platform for business automation, and OneERP, an all-in-one ERP. Built in Lalitpur, Nepal.',
+    'IOXET Labs makes Amigaa, a no-code AI chatbot for your website, Messenger, WhatsApp and Instagram, and OneERP, an all-in-one ERP. Built in Lalitpur, Nepal.',
   body: (c) => {
     const { L, F, maybe, need } = c
     return `<section class="hero">
   <div class="wrap hero-in">
     <div class="hero-copy">
       <p class="kicker">Amigaa by IOXET Labs</p>
-      <h1>AI that takes routine work off your team.</h1>
-      <p class="lead">Amigaa reads documents, understands requests in plain language and runs the repetitive steps of your work. Anything unusual goes to a person, so your team stays in charge.</p>
+      <h1>An AI chatbot that answers your customers and captures leads.</h1>
+      <p class="lead">Build it without writing code. Deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.</p>
       <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a><a class="btn btn-ghost" href="${L('#how')}">How it works</a></div>
       <p class="fine">${maybe(F.amigaaTrial, 'Trial or pilot offer, e.g. "Free 30-day pilot"')}</p>
     </div>
@@ -114,27 +115,27 @@ const home = {
 
 <section class="sec" id="for">
   <div class="wrap">
-    <div class="head"><h2>Built for the teams that keep a business running</h2><p>${maybe(F.amigaaAudience, 'Who Amigaa is for, e.g. "SMEs, distributors and financial institutions in Nepal"')}</p></div>
+    <div class="head"><h2>Built for businesses, big or small</h2><p>Customers expect instant answers. Amigaa gives them one on every platform they use, and turns each conversation into a real opportunity.</p></div>
     <div class="grid3">${cards([
-      ['ops', 'Operations and back office', 'Orders, invoices, stock updates and daily reports that follow the same steps every time.'],
-      ['chat', 'Customer service', 'Common questions answered at any hour, with the tricky ones passed to your staff.'],
-      ['coin', 'Finance and admin', 'Documents checked and entered, figures matched, and exceptions flagged before they become problems.'],
+      ['people', 'Sales', 'Every chat can become a lead, with the details your sales team needs to follow up.'],
+      ['chat', 'Customer support', 'Common questions answered at any hour, from what you taught it, on the channel the customer chose.'],
+      ['ops', 'Owners and small teams', 'No developers, no servers to manage and no separate setup for each platform.'],
     ])}</div>
   </div>
 </section>
 
 <section class="sec sec-tint" id="how">
   <div class="wrap">
-    <div class="head"><h2>How it works</h2><p>Three steps from a task you repeat to a task that runs itself.</p></div>
+    <div class="head"><h2>How it works</h2><p>Build once, deploy everywhere, and never miss a lead.</p></div>
     <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
   </div>
 </section>
 
 <section class="sec" id="can">
   <div class="wrap">
-    <div class="head"><h2>What Amigaa can do</h2><p>One assistant, several skills your work already needs.</p></div>
+    <div class="head"><h2>What Amigaa can do</h2><p>Everything you need to run AI conversations with your customers.</p></div>
     <div class="grid-caps">${cards(capabilities)}</div>
-    <p class="more"><a href="${L('amigaa/')}">More about Amigaa →</a></p>
+    <p class="more"><a href="${L('amigaa/')}">More about Amigaa →</a>${F.amigaaUrl ? ` · ${ext(c.esc(F.amigaaUrl), 'amigaa.com →')}` : ''}</p>
   </div>
 </section>
 
@@ -154,12 +155,12 @@ ${useCases(c)}
 
 <section class="sec sec-tint" id="pricing">
   <div class="wrap">
-    <div class="head"><h2>Pricing</h2><p>Start with a demo. We'll quote for your volume.</p></div>
+    <div class="head"><h2>Pricing</h2><p>Choose a plan that fits your team, and top up when you need more.</p></div>
     <div class="plans">
       <article class="plan plan-main">
         <h3>Amigaa</h3>
-        <p class="price">${maybe(F.amigaaPricing, 'Amigaa price, e.g. "From NPR X per month"', (v) => c.esc(v)) || 'Priced for your volume'}</p>
-        <ul><li>Set up with your team on one real task first</li><li>Routine work automated, exceptions to your staff</li><li>${maybe(F.amigaaTrial, 'Trial or pilot offer') || 'Quote after a short demo'}</li></ul>
+        <p class="price">${maybe(F.amigaaPricing, 'Amigaa price, e.g. "From NPR X per month"', (v) => c.esc(v)) || 'Plans for every size'}</p>
+        <ul><li>Subscription plans for your team</li><li>Top up credits any time without changing your plan</li><li>Enterprise: custom pricing for your needs</li>${maybe(F.amigaaTrial, 'Trial or pilot offer', (v) => `<li>${c.esc(v)}</li>`)}</ul>
         <a class="btn" href="${L('contact/#demo')}">Book a demo</a>
       </article>
       <article class="plan">
@@ -178,8 +179,8 @@ ${cta(c)}`
 
 const amigaa = {
   path: 'amigaa/',
-  title: 'Amigaa: AI automation for business | IOXET Labs',
-  description: 'Amigaa reads documents, understands plain language and runs routine business steps, passing exceptions to your team.',
+  title: 'Amigaa: no-code AI chatbots for your business | IOXET Labs',
+  description: 'Build an AI chatbot without code, train it on your business, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.',
   body: (c) => {
     const { L, F, maybe } = c
     const facts = [
@@ -192,19 +193,25 @@ const amigaa = {
     <div class="hero-copy">
       <p class="kicker">Product</p>
       <h1>Amigaa</h1>
-      <p class="lead">An AI platform for business automation. It handles the routine part of documents, messages and processes, and hands the judgment calls to your team.</p>
-      <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a>${F.amigaaAppUrl ? `<a class="btn btn-ghost" href="${c.esc(F.amigaaAppUrl)}" rel="noopener noreferrer">Open Amigaa</a>` : ''}</div>
+      <p class="lead">Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.</p>
+      <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a>${F.amigaaUrl ? ext(c.esc(F.amigaaUrl), 'Visit amigaa.com', 'btn btn-ghost') : ''}</div>
     </div>
     ${mock()}
   </div>
 </section>
 <section class="sec">
+  <div class="wrap split-in">
+    <div><h2>Why we built it</h2></div>
+    <div class="prose"><p>Customers expect instant answers, but building a chatbot used to mean hiring developers, managing servers and wiring up every platform separately. Leads from chats slipped through the cracks.</p><p>Amigaa brings it all together: build once, deploy everywhere, and never miss a lead.</p></div>
+  </div>
+</section>
+<section class="sec sec-tint">
   <div class="wrap">
     <div class="head"><h2>What it does</h2></div>
     <div class="grid-caps">${cards(capabilities)}</div>
   </div>
 </section>
-<section class="sec sec-tint">
+<section class="sec">
   <div class="wrap">
     <div class="head"><h2>How it works</h2></div>
     <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
@@ -253,7 +260,7 @@ const about = {
     <div class="hero-copy narrow">
       <p class="kicker">About</p>
       <h1>We build software that does real work.</h1>
-      <p class="lead">${esc(F.company)} is an AI-first product company in ${esc(F.city)}. We make two products: Amigaa, for automating routine work, and OneERP, for running the whole business in one place.</p>
+      <p class="lead">${esc(F.company)} is an AI-first product company in ${esc(F.city)}. We make two products: Amigaa, for AI chatbots that answer customers and capture leads, and OneERP, for running the whole business in one place.</p>
     </div>
   </div>
 </section>
@@ -351,7 +358,7 @@ const contact = {
   <div class="wrap split-in">
     <article class="plan plan-main" id="demo">
       <h2>Book a demo</h2>
-      <p>Email us with your company name, what your team does, and one task you'd like Amigaa to take over. We'll set up a time that suits you.</p>
+      <p>Email us with your company name, what your team does, your website, and the questions your customers ask most. We'll set up a time that suits you.</p>
       <a class="btn" href="${mail}">Email to book a demo</a>
     </article>
     <dl class="facts">
