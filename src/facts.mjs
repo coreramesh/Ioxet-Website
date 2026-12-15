@@ -26,8 +26,8 @@ export const facts = {
   amigaaIntegrations: 'Your website (one script tag), WhatsApp, Messenger and Instagram; Google, Outlook and Zoho mailboxes for the email agent; your own systems through an API endpoint for leads',
   amigaaLanguages: null, // e.g. "English and Nepali"
   amigaaDataHosting: null, // where customer data is stored and processed
-  amigaaPricing: null, // amigaa.com has subscription plans, top-up credits and custom Enterprise pricing, but no figures were found; e.g. "From NPR X per month"
-  amigaaMonthlyPrice: null, // NPR per month, a number, used as the Amigaa cost in the savings calculator. The old live calculator used 10000; confirm with Ramesh before filling.
+  amigaaPricing: 'NPR 10,000 a month', // confirmed by Ramesh, 15 Dec 2026
+  amigaaMonthlyPrice: 10000, // NPR per month, used in the savings calculator; confirmed by Ramesh, 15 Dec 2026
   amigaaTrial: null, // e.g. "14-day free trial", if there is one
 
   // OneERP (from oneerpx.com, checked 15 Dec 2026)
