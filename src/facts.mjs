@@ -8,7 +8,7 @@ export const facts = {
   company: 'IOXET Labs Pvt. Ltd.',
   founded: '2025',
   city: 'Lalitpur, Nepal', // office is in Hattiban, Lalitpur (live contact page, 15 Dec 2026)
-  teamSize: '13+', // live About page says "13+ Team Members"; confirm before publishing
+  teamSize: '13+', // confirmed by Ramesh, 15 Dec 2026
 
   // Contact (from the live ioxet.com contact page and footer, 15 Dec 2026)
   email: 'hello@ioxet.com',
