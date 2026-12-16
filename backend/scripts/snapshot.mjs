@@ -152,7 +152,7 @@ pages['unlock-wrong.html'] = (await onPages('/sample-brief/', { code: 'AAAA-BBBB
 const opened = await onPages('/sample-brief/', { code: sampleCode })
 if (opened.status !== 303) throw new Error('sample code did not open the page')
 pages['client-page.html'] = assemble(db.prepare('SELECT * FROM pages WHERE id = ?').get(sampleId))
-clock += 7200000
+clock += 1800000 // half an hour later (the session stays open)
 pages['page.html'] = (await b.go(`/pages/${sampleId}`)).text
 pages['activity.html'] = (await b.go('/activity')).text
 
