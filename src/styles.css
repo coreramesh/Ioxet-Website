@@ -192,12 +192,12 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 /* The turning ribbon: 36 thin rings set around a circle, each tilted a little more than the last,
    so together they read as one twisted band. Only the wrapper turns, which the browser does cheaply. */
 .orbit { --s: 340px; position: absolute; width: var(--s); height: var(--s); perspective: 1100px; pointer-events: none; }
-.orbit-spin { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(64deg) rotateY(-14deg); }
-.orbit i { position: absolute; left: calc(50% - var(--s) * .15); top: calc(50% - var(--s) * .065);
-  width: calc(var(--s) * .3); height: calc(var(--s) * .13); border-radius: 50%;
-  border: 1.5px solid var(--ring-a);
+.orbit-spin { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(58deg) rotateY(-22deg); }
+.orbit i { position: absolute; left: calc(50% - var(--s) * .19); top: calc(50% - var(--s) * .085);
+  width: calc(var(--s) * .38); height: calc(var(--s) * .17); border-radius: 50%;
+  border: var(--ring-w, 2px) solid var(--ring-a);
   border-color: color-mix(in oklab, var(--ring-a), var(--ring-b) calc(var(--k) * 5.55%));
-  transform: rotateZ(calc(var(--k) * 10deg)) translateX(calc(var(--s) * .3)) rotateX(90deg) rotateZ(calc(var(--k) * 15deg)); }
+  transform: rotateZ(calc(var(--k) * 10deg)) translateX(calc(var(--s) * .28)) rotateX(90deg) rotateZ(calc(var(--k) * 15deg)); }
 .orbit i:nth-child(1) { --k: 0; }
 .orbit i:nth-child(2) { --k: 1; }
 .orbit i:nth-child(3) { --k: 2; }
@@ -235,7 +235,7 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .orbit i:nth-child(35) { --k: 34; }
 .orbit i:nth-child(36) { --k: 35; }
 .orbit i:nth-child(n+19) { border-color: color-mix(in oklab, var(--ring-b), var(--ring-a) calc((var(--k) - 18) * 5.55%)); }
-.orbit-mock { --ring-a: rgba(255, 255, 255, .85); --ring-b: #1b75bb; z-index: -1; right: -90px; top: -120px; }
+.orbit-mock { --s: 440px; --ring-a: #1b75bb; --ring-b: #ffffff; z-index: -1; right: -190px; top: -150px; }
 .orbit-cta { --s: 720px; --ring-a: rgba(255, 255, 255, .32); --ring-b: rgba(150, 205, 245, .32); left: calc(50% - 360px); top: calc(50% - 360px); }
 .orbit-hero { --s: 360px; --ring-a: #1b75bb; --ring-b: #9aa1ab; right: max(-60px, calc(50% - 680px)); top: calc(50% - 180px); }
 .cta .orbit + .wrap { z-index: 1; }
@@ -286,7 +286,7 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
   .stats { grid-template-columns: minmax(0, 1fr); }
   .facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .mock { padding: 16px; border-radius: 20px; }
-  .orbit-mock { --s: 220px; right: -40px; top: -70px; }
+  .orbit-mock { --s: 260px; right: -70px; top: -90px; }
   .orbit-hero { display: none; }
   .actions .btn { flex: 1 1 100%; }
 }
@@ -333,7 +333,7 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes reveal { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
-@keyframes orbit { from { transform: rotateX(64deg) rotateY(-14deg) rotateZ(0deg); } to { transform: rotateX(64deg) rotateY(-14deg) rotateZ(360deg); } }
+@keyframes orbit { from { transform: rotateX(58deg) rotateY(-22deg) rotateZ(0deg); } to { transform: rotateX(58deg) rotateY(-22deg) rotateZ(360deg); } }
 @keyframes bob { from { translate: 0 0; } to { translate: 0 14px; } }
 @keyframes drift { 0% { translate: 0 0; scale: 1; } 50% { translate: 16% 18%; scale: 1.1; } 100% { translate: -10% 30%; scale: .95; } }
 @keyframes breathe { from { opacity: .7; scale: .92; } to { opacity: 1; scale: 1.08; } }
