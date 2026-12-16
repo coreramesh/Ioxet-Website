@@ -1,5 +1,11 @@
 // HTML for the admin. Server-rendered, no scripts. Every value goes through esc().
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { esc } from './http.mjs'
+
+// The stylesheet's address carries a hash of its contents, so a browser or Cloudflare never keeps
+// an old copy after a deploy.
+const CSS_V = createHash('sha256').update(readFileSync(new URL('../static/admin.css', import.meta.url))).digest('hex').slice(0, 10)
 
 export const ROLE_NAMES = { admin: 'Admin', editor: 'Editor', hr: 'HR' }
 export const ROLE_HELP = {
@@ -29,7 +35,7 @@ function page({ title, body, auth = false }) {
 <meta name="referrer" content="same-origin">
 <title>${esc(title)} · IOXET Admin</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/admin.css">
+<link rel="stylesheet" href="/static/admin.css?v=${CSS_V}">
 </head>
 <body${auth ? ' class="auth-body"' : ''}>
 ${body}

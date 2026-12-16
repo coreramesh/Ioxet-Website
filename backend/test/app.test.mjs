@@ -94,8 +94,14 @@ test('signing in the first time forces a new password and an authenticator', asy
   r = await b.go('/')
   assert.equal(r.status, 200)
   assert.match(r.text, /Hello, Ramesh/)
-  assert.equal(r.headers.get('cache-control'), 'no-store')
+  assert.equal(r.headers.get('cache-control'), 'no-store, no-transform')
   assert.match(r.headers.get('content-security-policy'), /default-src 'none'/)
+  // The stylesheet address changes with its contents, and that address still serves it.
+  const css = r.text.match(/href="(\/static\/admin\.css\?v=[0-9a-f]{10})"/)
+  assert.ok(css, 'stylesheet link carries a version')
+  r = await b.go(css[1])
+  assert.equal(r.status, 200)
+  assert.match(r.text, /\.tiles/)
 })
 
 test('later sign-ins need the code, and a code works only once', async () => {

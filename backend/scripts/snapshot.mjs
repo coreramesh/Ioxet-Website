@@ -212,7 +212,7 @@ const LINKS = {
   '/content/team/new': 'content-member.html',
 }
 const link = (path) => {
-  if (path.startsWith('/static/')) return path.slice(1)
+  if (path.startsWith('/static/')) return path.split('?')[0].slice(1)
   if (LINKS[path]) return LINKS[path]
   if (/^\/messages\/\d+$/.test(path)) return 'message.html'
   if (/^\/users\/\d+$/.test(path)) return 'user.html'

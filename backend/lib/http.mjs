@@ -59,7 +59,9 @@ export const ADMIN_HEADERS = {
   'Cross-Origin-Resource-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'X-Robots-Tag': 'noindex, nofollow',
-  'Cache-Control': 'no-store',
+  // no-transform stops Cloudflare from rewriting admin pages (its email hiding needs a script,
+  // which the admin doesn't allow, so addresses showed as "[email protected]").
+  'Cache-Control': 'no-store, no-transform',
 }
 
 export function send(res, status, body, headers = {}) {
