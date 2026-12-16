@@ -239,6 +239,9 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .orbit-cta { --s: 720px; --ring-a: rgba(255, 255, 255, .32); --ring-b: rgba(150, 205, 245, .32); left: calc(50% - 360px); top: calc(50% - 360px); }
 .orbit-hero { --s: 360px; --ring-a: #1b75bb; --ring-b: #9aa1ab; right: max(-60px, calc(50% - 680px)); top: calc(50% - 180px); }
 .cta .orbit + .wrap { z-index: 1; }
+/* The side ribbon that travels down the page as you scroll. Shown only on wide screens, where it sits in the
+   margin beside the content, and only in browsers that can tie an animation to scrolling. */
+.trail { display: none; }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 0; }
 .stats div { border-top: 1px solid var(--ink); padding-top: 16px; }
@@ -334,6 +337,10 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes reveal { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
 @keyframes orbit { from { transform: rotateX(58deg) rotateY(-22deg) rotateZ(0deg); } to { transform: rotateX(58deg) rotateY(-22deg) rotateZ(360deg); } }
+@keyframes travel { from { top: 0; } to { top: calc(100% - 84px); } }
+@keyframes fill { from { scale: 1 0; } to { scale: 1 1; } }
+@keyframes grow { from { scale: .75; } to { scale: 1.5; } }
+@keyframes grow-in { from { scale: .3; opacity: .2; } to { scale: 1.1; opacity: 1; } }
 @keyframes bob { from { translate: 0 0; } to { translate: 0 14px; } }
 @keyframes drift { 0% { translate: 0 0; scale: 1; } 50% { translate: 16% 18%; scale: 1.1; } 100% { translate: -10% 30%; scale: .95; } }
 @keyframes breathe { from { opacity: .7; scale: .92; } to { opacity: 1; scale: 1.08; } }
@@ -366,6 +373,23 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
   .orbit { animation: bob 9s ease-in-out infinite alternate; }
   .mock::before { animation: drift 14s ease-in-out infinite alternate; }
   .hero-sm::after { animation: breathe 8s ease-in-out infinite alternate; }
+
+  /* Scroll-linked: the side ribbon travels from top to bottom, and the hero and closing-band ribbons
+     grow as you scroll. Browsers without scroll-driven animations keep the plain turning ribbons. */
+  @supports (animation-timeline: scroll()) {
+    @media (min-width: 1400px) {
+      .trail { display: block; position: fixed; z-index: 5; top: 92px; bottom: 24px; right: max(14px, calc((100vw - 1200px) / 2 - 104px)); width: 84px; pointer-events: none; }
+      .trail::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed var(--clay); }
+      .trail::after { content: ''; position: absolute; left: calc(50% - 1px); top: 0; width: 2px; height: calc(100% - 42px); background: var(--accent); transform-origin: top;
+        animation: fill linear both; animation-timeline: scroll(root block); }
+      .orbit-trail { --s: 84px; --ring-w: 1.5px; --ring-a: #1b75bb; --ring-b: #9aa1ab; left: 0; top: 0;
+        animation: travel linear both; animation-timeline: scroll(root block); }
+      .orbit-trail .orbit-spin { animation-duration: 12s; }
+    }
+    .orbit-mock, .orbit-hero { animation: bob 9s ease-in-out infinite alternate, grow linear both;
+      animation-timeline: auto, scroll(root block); animation-range: normal, 0 90vh; }
+    .orbit-cta { animation: grow-in linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+  }
 
   /* On scroll: sections and cards fade up as they come into view. */
   @supports (animation-timeline: view()) {

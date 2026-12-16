@@ -130,6 +130,7 @@ ${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts stil
   </div>
 </header>
 <div class="wrap meta" aria-hidden="true"><span>IOXET Labs</span><span>${esc(section(page))}</span><span>${esc(F.city)}</span><span>${has(F.founded) ? 'Since ' + esc(F.founded) : 'AI products'}</span></div>
+<div class="trail" aria-hidden="true">${orbit('trail')}</div>
 <main id="main">
 ${withOrbit(page.body(ctx))}
 </main>
