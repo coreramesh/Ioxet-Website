@@ -3,7 +3,7 @@
 //   npm run build            production build into dist/ (fails if a required fact is missing)
 //   npm run build:preview    preview build into dist-preview/ (relative links, gaps shown as marked placeholders)
 import { mkdir, rm, writeFile, copyFile, readdir, readFile } from 'node:fs/promises'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { facts as F } from '../src/facts.mjs'
@@ -40,16 +40,26 @@ function maybe(value, label, render = esc) {
 }
 const has = (v) => v != null && v !== ''
 
-function linker(fromPath) {
+// Links and files are written relative to the page (./ or ../), so the same build works at
+// ioxet.com/ and under any folder such as ioxet.com/new-preview/. The 404 page is the exception:
+// it is shown at any address, so its links start from BASE.
+function rel(fromPath, to) {
+  const r = posix.relative('/' + fromPath, '/' + to)
+  if (r === '') return './'
+  const out = r.startsWith('..') ? r : './' + r
+  return to === '' || to.endsWith('/') ? out.replace(/\/?$/, '/') : out
+}
+
+function linker(page) {
   return (to) => {
     const [p, hash] = to.split('#')
-    const href = PREVIEW ? relative(fromPath, p + 'index.html') || 'index.html' : BASE + p
+    const href = PREVIEW ? relative(page.path, p + 'index.html') || 'index.html' : page.file ? BASE + p : rel(page.path, p)
     return hash ? `${href}#${hash}` : href
   }
 }
 
-function asset(fromPath, file) {
-  return PREVIEW ? relative(fromPath, file) : BASE + file
+function asset(page, file) {
+  return PREVIEW ? relative(page.path, file) : page.file ? BASE + file : rel(page.path, file)
 }
 
 // The use-cases section is left out of the live site until a case is filled in,
@@ -64,8 +74,8 @@ const nav = [
 ]
 
 function layout(page, css, js) {
-  const L = linker(page.path)
-  const A = (f) => asset(page.path, f)
+  const L = linker(page)
+  const A = (f) => asset(page, f)
   const navLinks = nav
     .map(([to, label]) => `<a href="${L(to)}"${page.path === to ? ' aria-current="page"' : ''}>${label}</a>`)
     .join('')
@@ -88,6 +98,8 @@ ${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET La
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/svg+xml" href="${A('img/favicon.svg')}">
+<link rel="icon" type="image/png" sizes="500x500" href="${A('img/favicon.png')}">
+<link rel="apple-touch-icon" href="${A('img/favicon.png')}">
 <link rel="preload" href="${A('fonts/plus-jakarta-sans-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${A(css)}">${page.script ? `\n<script src="${A(js)}" defer></script>` : ''}
 </head>
