@@ -126,12 +126,19 @@ const link = (path) => {
   if (/^\/users\/\d+$/.test(path)) return 'user.html'
   return '#'
 }
-const BANNER = '<div class="preview-banner">Preview with sample data. Links work; buttons and forms do nothing here. <a href="../index.html">Back to the site</a></div>'
+const BANNER = '<div class="preview-banner">Preview with sample data. Pages: ' +
+  [['index.html', 'Overview'], ['messages.html', 'Messages'], ['message.html', 'One message'], ['users.html', 'Users'],
+    ['user.html', 'One user'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
+    ['first-password.html', 'First sign-in'], ['authenticator.html', 'Authenticator']]
+    .map(([f, n]) => `<a href="${f}">${n}</a>`).join(' · ') +
+  ' · <a href="../index.html">Back to the site</a></div>'
+// On the two sign-in screens the button moves on to the next screen, so the flow can be tried.
+const NEXT = { 'login.html': 'code.html', 'code.html': 'index.html' }
 await mkdir(out, { recursive: true })
 for (const [file, text] of Object.entries(pages)) {
   const html = text
     .replace(/(href|src)="(\/[^"]*)"/g, (_, attr, path) => `${attr}="${link(path.replace(/&amp;/g, '&'))}"`)
-    .replace(/action="[^"]*"/g, 'action="#"')
+    .replace(/action="[^"]*"/g, `action="${NEXT[file] || '#'}"`)
     .replace(/method="post"/g, 'method="get"')
     .replace(/<body([^>]*)>/, `<body$1>${BANNER}`)
   await writeFile(join(out, file), html)
@@ -139,5 +146,5 @@ for (const [file, text] of Object.entries(pages)) {
 await cp(join(HERE, '..', 'static'), join(out, 'static'), { recursive: true })
 const css = await readFile(join(out, 'static', 'admin.css'), 'utf8')
 await writeFile(join(out, 'static', 'admin.css'), css +
-  '\n/* Preview only */\n.preview-banner { background: #fff4d6; color: #5c4400; text-align: center; padding: 8px 16px; font-size: 14px; border-bottom: 1px solid #f0d98c; }\n.preview-banner a { color: inherit; font-weight: 600; margin-left: 6px; }\n')
+  '\n/* Preview only */\n.preview-banner { background: #fff4d6; color: #5c4400; text-align: center; padding: 8px 16px; font-size: 14px; border-bottom: 1px solid #f0d98c; }\n.preview-banner a { color: inherit; font-weight: 600; }\n')
 console.log(`Saved ${Object.keys(pages).length} admin pages to ${out}`)
