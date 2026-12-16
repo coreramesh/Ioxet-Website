@@ -50,6 +50,13 @@ const oneErpModules = [
 
 // A ribbon of thin rings that turns slowly in 3D. Pure CSS, no script; each ring's place comes from its
 // position (nth-child) in styles.css, so no inline styles are needed under the strict CSP.
+const escT = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+// One link per number when the phone field holds several, split on commas, slashes or semicolons.
+export function telLinks(value, sep = ', ') {
+  return String(value).split(/[,;/]/).map((n) => n.trim()).filter(Boolean)
+    .map((n) => `<a href="tel:${escT(n.replace(/[^+\d]/g, ''))}">${escT(n)}</a>`).join(sep)
+}
+
 export function orbit(kind) {
   return `<div class="orbit orbit-${kind}" aria-hidden="true"><div class="orbit-spin">${'<i></i>'.repeat(36)}</div></div>`
 }
@@ -392,7 +399,7 @@ const contact = {
     </form>
     <dl class="facts">
       <div><dt>Email</dt><dd>${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : need(F.email, 'Contact email')}</dd></div>
-      ${maybe(F.phone, 'Phone number', (v) => `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>`).replace(/^(.+)$/s, '<div><dt>Phone</dt><dd>$1</dd></div>')}
+      ${maybe(F.phone, 'Phone number', (v) => telLinks(v)).replace(/^(.+)$/s, '<div><dt>Phone</dt><dd>$1</dd></div>')}
       <div><dt>Office</dt><dd>${maybe(F.address, 'Street address') ? maybe(F.address, 'Street address') + '<br>' : ''}${esc(F.city)}</dd></div>
       ${maybe(F.hours, 'Office hours', (v) => esc(v)).replace(/^(.+)$/s, '<div><dt>Hours</dt><dd>$1</dd></div>')}
       ${[['LinkedIn', F.linkedin], ['Facebook', F.facebook], ['X', F.x]].filter(([, u]) => has(u)).length ? `<div><dt>Follow us</dt><dd>${[['LinkedIn', F.linkedin], ['Facebook', F.facebook], ['X', F.x]].filter(([, u]) => has(u)).map(([n, u]) => `<a href="${esc(u)}" rel="noopener noreferrer">${n}</a>`).join(' · ')}</dd></div>` : ''}

@@ -7,7 +7,7 @@ import { dirname, join, relative, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { facts as F } from '../src/facts.mjs'
-import { pages, orbit } from '../src/pages.mjs'
+import { pages, orbit, telLinks } from '../src/pages.mjs'
 
 // Page heroes without the product illustration get the turning ribbon on their right side.
 function withOrbit(html) {
@@ -155,7 +155,7 @@ ${withOrbit(page.body(ctx))}
       <h2>Get in touch</h2>
       ${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : `<span>${need(F.email, 'Contact email')}</span>`}
       ${maybe(F.linkedin, 'LinkedIn page link', (v) => `<a href="${esc(v)}" rel="noopener noreferrer">LinkedIn</a>`)}
-      ${has(F.phone) ? `<a href="tel:${esc(F.phone.replace(/[^+\d]/g, ''))}">${esc(F.phone)}</a>` : ''}
+      ${has(F.phone) ? telLinks(F.phone, '') : ''}
       ${has(F.facebook) ? `<a href="${esc(F.facebook)}" rel="noopener noreferrer">Facebook</a>` : ''}
       ${has(F.x) ? `<a href="${esc(F.x)}" rel="noopener noreferrer">X</a>` : ''}
     </div>
