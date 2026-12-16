@@ -7,7 +7,13 @@ import { dirname, join, relative, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { facts as F } from '../src/facts.mjs'
-import { pages } from '../src/pages.mjs'
+import { pages, orbit } from '../src/pages.mjs'
+
+// Page heroes without the product illustration get the turning ribbon on their right side.
+function withOrbit(html) {
+  if (html.includes('class="mock"')) return html
+  return html.replace('<section class="hero hero-sm">', `<section class="hero hero-sm">\n  ${orbit('hero')}`)
+}
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PREVIEW = process.env.PREVIEW === '1'
@@ -125,7 +131,7 @@ ${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts stil
 </header>
 <div class="wrap meta" aria-hidden="true"><span>IOXET Labs</span><span>${esc(section(page))}</span><span>${esc(F.city)}</span><span>${has(F.founded) ? 'Since ' + esc(F.founded) : 'AI products'}</span></div>
 <main id="main">
-${page.body(ctx)}
+${withOrbit(page.body(ctx))}
 </main>
 <footer class="foot">
   <div class="wrap foot-in">
