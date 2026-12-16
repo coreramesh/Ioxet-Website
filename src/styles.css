@@ -105,7 +105,7 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 /* Hero */
 .hero { position: relative; padding: 56px 0 88px; background: var(--bg); overflow: hidden; }
 .hero-sm { padding: 48px 0 64px; border-bottom: 1px solid var(--line); }
-.hero-sm::after { content: ''; position: absolute; right: -180px; top: -220px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(200, 64, 26, .30), rgba(173, 32, 16, .12) 55%, transparent); pointer-events: none; }
+.hero-sm::after { content: ''; position: absolute; right: -160px; top: 50%; translate: 0 -50%; width: 440px; height: 440px; border-radius: 50%; background: radial-gradient(closest-side, rgba(200, 64, 26, .30), rgba(173, 32, 16, .12) 55%, transparent); pointer-events: none; }
 .hero-in { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 56px; align-items: center; }
 .hero .wrap { position: relative; z-index: 1; }
 .narrow { max-width: 780px; }
