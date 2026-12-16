@@ -110,10 +110,13 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     }
   }
 
-  // Admin forms must come from the admin's own address.
+  // Admin forms must come from the admin's own address. Some browsers send "Origin: null" for a
+  // form on the same site; then the browser's own Sec-Fetch-Site header has to say same-origin.
   function checkOrigin(req) {
     const origin = req.headers.origin
-    if (origin && origin !== config.adminOrigin) throw new HttpError(403, 'This form must be sent from the admin itself.')
+    if (!origin || origin === config.adminOrigin) return
+    if (origin === 'null' && req.headers['sec-fetch-site'] === 'same-origin') return
+    throw new HttpError(403, 'This form must be sent from the admin itself.')
   }
 
   function checkCsrf(form, session) {

@@ -186,6 +186,8 @@ test('messages can be read, marked handled and deleted', async () => {
   assert.equal(r.status, 403, 'a form without the right token is refused')
   r = await b.go(`/messages/${id}/status`, { form: { csrf: token, status: 'handled' }, origin: 'https://evil.example' })
   assert.equal(r.status, 403, 'a form from another site is refused')
+  r = await b.go(`/messages/${id}/status`, { form: { csrf: token, status: 'handled' }, origin: 'null', headers: { 'sec-fetch-site': 'cross-site' } })
+  assert.equal(r.status, 403, 'a null origin from another site is refused')
   r = await b.go(`/messages/${id}/status`, { form: { csrf: token, status: 'handled' } })
   assert.equal(r.status, 303)
   assert.equal(db.prepare('SELECT status FROM messages WHERE id = ?').get(id).status, 'handled')
@@ -247,4 +249,10 @@ test('signing out ends the session', async () => {
   assert.equal(r.location, '/login')
   r = await b.go('/')
   assert.equal(r.location, '/login')
+})
+
+test('a same-site form whose browser sends "Origin: null" still works', async () => {
+  const b = browser()
+  const r = await b.go('/login', { form: { username: 'nobody', password: 'not-a-real-password' }, origin: 'null', headers: { 'sec-fetch-site': 'same-origin' } })
+  assert.equal(r.status, 401, 'it reaches the password check instead of being refused')
 })
