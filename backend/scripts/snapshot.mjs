@@ -115,7 +115,6 @@ pages['user-new.html'] = (await b.go('/users/new')).text
 pages['user.html'] = (await b.go('/users/2')).text
 pages['account.html'] = (await b.go('/account')).text
 pages['password.html'] = (await b.go('/account/password')).text
-pages['authenticator.html'] = (await b.go('/account/authenticator')).text
 
 // Client pages: copy the old ones, add a sample page that needs a code, and make a code for it.
 pages['pages-import.html'] = (await b.go('/pages/import', { form: { csrf: b.csrf(pages['index.html']) } })).text
@@ -161,6 +160,11 @@ pages['activity.html'] = (await b.go('/activity')).text
 const hr = browser()
 await hr.go('/login', { form: { username: 'hr.sample', password: 'sample-password-1' } })
 pages['first-password.html'] = (await hr.go('/account/password')).text
+// The authenticator setup, as someone who has picked a password but not set up the app yet.
+await add('setup.sample', 'Sample Setup', 'editor', {})
+const setup = browser()
+await setup.go('/login', { form: { username: 'setup.sample', password: 'sample-password-1' } })
+pages['authenticator.html'] = (await setup.go('/account/authenticator')).text
 
 server.close()
 db.close()
