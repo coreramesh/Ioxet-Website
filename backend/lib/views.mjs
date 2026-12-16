@@ -4,7 +4,7 @@ import { esc } from './http.mjs'
 export const ROLE_NAMES = { admin: 'Admin', editor: 'Editor', hr: 'HR' }
 export const ROLE_HELP = {
   admin: 'Everything, including users and the sign-in log.',
-  editor: 'Messages now; site content and client pages as they are added.',
+  editor: 'Messages and client pages; site content once it is added.',
   hr: 'Jobs and applications, once careers is added.',
 }
 
@@ -15,6 +15,7 @@ const fmt = (ms) => {
   return d.toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 export { fmt as formatTime }
+export { csrfField, noteHtml }
 
 const csrfField = (s) => `<input type="hidden" name="csrf" value="${esc(s.csrf)}">`
 
@@ -25,7 +26,7 @@ function page({ title, body, auth = false }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <title>${esc(title)} · IOXET Admin</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/admin.css">
@@ -40,7 +41,7 @@ ${body}
 const NAV = [
   { key: 'home', href: '/', label: 'Overview', roles: ['admin', 'editor', 'hr'] },
   { key: 'messages', href: '/messages', label: 'Messages', roles: ['admin', 'editor'] },
-  { key: 'pages', label: 'Client pages', soon: true, roles: ['admin', 'editor'] },
+  { key: 'pages', href: '/pages', label: 'Client pages', roles: ['admin', 'editor'] },
   { key: 'content', label: 'Site content', soon: true, roles: ['admin', 'editor'] },
   { key: 'jobs', label: 'Careers', soon: true, roles: ['admin', 'hr'] },
   { key: 'users', href: '/users', label: 'Users', roles: ['admin'] },
@@ -127,7 +128,7 @@ ${canMessages ? `<div class="stats">
 ${messageTable(recent)}
 </section>` : `<section class="box"><p>Careers and job applications are coming next. Nothing here needs you yet.</p></section>`}
 <section class="box"><h2>Coming next</h2>
-<p class="muted">Client pages with optional access codes, then editing the site's content, then careers.</p></section>`,
+<p class="muted">Editing the site's content, then careers.</p></section>`,
   })
 }
 
@@ -355,6 +356,12 @@ const ACTIONS = {
   'user-disabled': 'Turned off sign-in',
   'user-enabled': 'Turned on sign-in',
   'message-deleted': 'Deleted a message',
+  'page-added': 'Added a client page',
+  'page-saved': 'Saved a client page',
+  'page-deleted': 'Deleted a client page',
+  'page-code-made': 'Made an access code',
+  'page-code-off': 'Turned off an access code',
+  'pages-imported': 'Copied the old client pages',
 }
 
 export function activityPage({ user, session, counts, rows }) {

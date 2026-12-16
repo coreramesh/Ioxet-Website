@@ -8,7 +8,7 @@ old Django admin (api.ioxet.com) stays as it is.
 Do these steps once, in order. Nothing here asks you to paste a password or key into a chat or into
 this repository.
 
-## What it does today (step 1)
+## What it does today (steps 1 and 2)
 
 - **Sign-in:** user name, password and a 6-digit code from an authenticator app (Google
   Authenticator, Microsoft Authenticator, 1Password and the like). The first sign-in makes you pick
@@ -18,6 +18,11 @@ this repository.
   password or authenticator, turn someone off.
 - **Sign-in log:** who signed in, failed sign-ins, and every change to users.
 - **Email notice** for each new message, if you give it a mailbox to send from (optional).
+- **Client pages** (step 2): stand-alone pages for a client or a pitch, served at
+  `pages.ioxet.com/name/`. Each page is open to anyone with the link, or needs an access code.
+  Codes can be one-time or reusable, end after a set number of days, and can be turned off; every
+  use is logged. A button copies the published pages from the old site (api.ioxet.com) without
+  changing anything there. Admins and Editors manage pages; only Admins copy the old ones.
 
 Protections: 5 wrong tries lock an account for 15 minutes; sign-in is rate-limited per address;
 sessions end after 60 minutes idle or 12 hours; every form is protected against cross-site
@@ -126,6 +131,43 @@ cd /opt/ioxet-admin/app && sudo -u ioxet-admin /opt/ioxet-admin/node/bin/node \
 It prints a temporary password once. Sign in at https://admin.ioxet.com with it, choose your own
 password, and type the setup key it shows into your authenticator app. Add everyone else from Users in the
 admin.
+
+## Step 2: client pages at pages.ioxet.com
+
+Do this once the step 2 code is on the server (after "Publish", every deploy copies it there and
+restarts the admin by itself).
+
+**a. DNS.** Add an **A record** for `pages.ioxet.com` pointing to the same address as
+admin.ioxet.com. Wait until `dig +short pages.ioxet.com` shows it.
+
+**b. nginx for pages.ioxet.com.**
+
+```bash
+sudo cp /opt/ioxet-admin/app/deploy/nginx-pages.ioxet.com.conf /etc/nginx/sites-available/pages.ioxet.com
+sudo ln -s /etc/nginx/sites-available/pages.ioxet.com /etc/nginx/sites-enabled/pages.ioxet.com
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d pages.ioxet.com         # adds HTTPS and the http -> https redirect
+```
+
+**c. Let the admin take whole pages.** Saving a page sends all of its HTML, so admin.ioxet.com
+needs a larger upload limit than the 64k it started with:
+
+```bash
+sudo cp /etc/nginx/sites-available/admin.ioxet.com ~/admin.ioxet.com.backup
+sudo sed -i 's/client_max_body_size 64k;/client_max_body_size 12m;/' /etc/nginx/sites-available/admin.ioxet.com
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**d. Copy the old pages.** Sign in at admin.ioxet.com > Client pages > "Copy the old pages". It
+reads the list from api.ioxet.com and copies each published page; api.ioxet.com and its links stay
+as they are. Pictures and files those pages use keep loading from api.ioxet.com.
+
+The settings `PAGES_ORIGIN` and `OLD_PAGES_BASE` in `/etc/ioxet-admin/env` default to
+`https://pages.ioxet.com` and `https://api.ioxet.com`, so they need no change.
+
+**Good to know:** pages are written by your team, so they may run their own scripts. They are
+served from pages.ioxet.com, a different address from the admin, so a page's script can never reach
+an admin's sign-in. All pages share that one address, so give it only pages you trust.
 
 ## Backups
 

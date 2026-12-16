@@ -32,7 +32,12 @@ export function parseCookies(req) {
     const i = part.indexOf('=')
     if (i < 1) continue
     const k = part.slice(0, i).trim()
-    if (!(k in out)) out[k] = decodeURIComponent(part.slice(i + 1).trim())
+    if (k in out) continue
+    try {
+      out[k] = decodeURIComponent(part.slice(i + 1).trim())
+    } catch {
+      // A cookie we didn't set; ignore it.
+    }
   }
   return out
 }

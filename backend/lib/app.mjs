@@ -10,6 +10,8 @@ import * as totp from './totp.mjs'
 import { checkContact, saveMessage, notice } from './contact.mjs'
 import { sendMail } from './mailer.mjs'
 import * as V from './views.mjs'
+import * as VP from './views-pages.mjs'
+import * as CP from './clientpages.mjs'
 
 const STATIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'static')
 const STATIC_TYPES = { '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
@@ -26,6 +28,8 @@ const CAN = {
   deleteMessages: ['admin'],
   users: ['admin'],
   activity: ['admin'],
+  pages: ['admin', 'editor'],
+  importPages: ['admin'],
 }
 
 const sha = (s) => createHash('sha256').update(s).digest('hex')
@@ -49,11 +53,15 @@ export function readConfig(env = process.env) {
       : null,
     notifyTo: list(env.NOTIFY_TO, 'hello@ioxet.com'),
     notifyFrom: env.NOTIFY_FROM || env.SMTP_USER || '',
+    pagesOrigin: (env.PAGES_ORIGIN || 'https://pages.ioxet.com').replace(/\/$/, ''),
+    oldPagesBase: env.OLD_PAGES_BASE || 'https://api.ioxet.com',
   }
 }
 
-export function createApp({ db, config, mail = sendMail, now = () => Date.now(), log = console }) {
+export function createApp({ db, config, mail = sendMail, now = () => Date.now(), log = console, fetchImpl = fetch }) {
   const limiter = new RateLimiter()
+  const pageSecret = CP.pageSecret(db)
+  const pagesHost = new URL(config.pagesOrigin).host.toLowerCase()
   const cookieName = config.secureCookie ? '__Host-ioxet_admin' : 'ioxet_admin'
   const cookie = (value, maxAgeS) =>
     `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict${config.secureCookie ? '; Secure' : ''}; Max-Age=${maxAgeS}`
@@ -401,6 +409,203 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     }
   }
 
+  // ---------- client pages (admin) ----------
+
+  const PAGE_LIMIT = 12 * 1024 * 1024 // the form is URL-encoded, so HTML grows on the way in
+  const pageById = (id) => db.prepare('SELECT * FROM pages WHERE id = ?').get(id)
+  const previewUrl = (page) =>
+    `${config.pagesOrigin}/${page.slug}/?preview=${CP.sign(pageSecret, 'p', page.id, 0, now() + CP.PREVIEW_MS)}`
+
+  function pagesList(res, ctx, note) {
+    const pages = db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM page_codes c WHERE c.page_id = p.id AND c.revoked = 0
+                                 AND (c.expires_at IS NULL OR c.expires_at > ?) AND (c.max_uses IS NULL OR c.uses < c.max_uses)) AS active_codes
+                              FROM pages p ORDER BY p.updated_at DESC`).all(now())
+    html(res, 200, VP.pagesListPage({ ...ctx, counts: counts(ctx.user), pages, origin: config.pagesOrigin, note, canImport: CAN.importPages.includes(ctx.user.role), now: now() }))
+  }
+
+  function pageDetail(res, ctx, page, extra = {}, status = 200) {
+    const codes = db.prepare('SELECT * FROM page_codes WHERE page_id = ? ORDER BY created_at DESC, id DESC').all(page.id)
+    const uses = db.prepare(`SELECT u.at, u.ip, c.label, c.ends_with FROM page_code_uses u JOIN page_codes c ON c.id = u.code_id
+                             WHERE c.page_id = ? ORDER BY u.at DESC, u.id DESC LIMIT 50`).all(page.id)
+    html(res, status, VP.pageDetailPage({ ...ctx, counts: counts(ctx.user), page, codes, uses, origin: config.pagesOrigin, previewUrl: previewUrl(page), now: now(), ...extra }))
+  }
+
+  // Reads and checks the page form. Returns { values, errors }.
+  function pageValues(form, id) {
+    const values = {
+      title: String(form.title || '').trim().slice(0, 200),
+      slug: String(form.slug || '').trim().toLowerCase(),
+      html: String(form.html || ''),
+      css: String(form.css || ''),
+      js: String(form.js || ''),
+      needs_code: form.needs_code === '1' ? 1 : 0,
+      published: form.published === '1' ? 1 : 0,
+    }
+    if (!values.slug) values.slug = CP.slugFrom(values.title)
+    const errors = {}
+    if (!values.title) errors.title = 'Add a title.'
+    const problem = CP.slugProblem(values.slug)
+    if (problem) errors.slug = problem
+    else if (db.prepare('SELECT 1 FROM pages WHERE slug = ? AND id != ?').get(values.slug, id ?? -1)) errors.slug = 'Another page already uses this address.'
+    if (values.published && !values.html.trim()) errors.html = 'Add the HTML before making the page live.'
+    if (values.html.length > 5 * 1024 * 1024 || values.css.length > 1024 * 1024 || values.js.length > 1024 * 1024) errors.html = 'The page is too large (5 MB of HTML, 1 MB each of CSS and JavaScript).'
+    return { values, errors }
+  }
+
+  async function pagesPost(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req, PAGE_LIMIT)
+    checkCsrf(form, ctx.session)
+    const { values, errors } = pageValues(form)
+    if (Object.keys(errors).length) return html(res, 400, VP.newPagePage({ ...ctx, counts: counts(ctx.user), values, errors, origin: config.pagesOrigin }))
+    const t = now()
+    const r = db.prepare(`INSERT INTO pages (slug, title, html, css, js, published, needs_code, created_at, updated_at, updated_by)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(values.slug, values.title, values.html, values.css, values.js, values.published, values.needs_code, t, t, ctx.user.id)
+    audit(db, { user: ctx.user, action: 'page-added', detail: `/${values.slug}/`, ip: clientIp(req) })
+    const page = pageById(Number(r.lastInsertRowid))
+    pageDetail(res, ctx, page, { note: { kind: 'ok', text: page.needs_code ? 'Page added. Make an access code for it below.' : 'Page added.' } })
+  }
+
+  async function pagePost(req, res, ctx, id) {
+    checkOrigin(req)
+    const form = await readForm(req, PAGE_LIMIT)
+    checkCsrf(form, ctx.session)
+    const page = pageById(id)
+    if (!page) return html(res, 404, V.notFoundPage())
+    const ip = clientIp(req)
+    if (form.action === 'delete') {
+      if (form.confirm !== 'yes') return redirect(res, `/pages/${id}`)
+      db.prepare('DELETE FROM pages WHERE id = ?').run(id)
+      audit(db, { user: ctx.user, action: 'page-deleted', detail: `/${page.slug}/`, ip })
+      return pagesList(res, ctx, { kind: 'ok', text: `Deleted ${page.title}. Its address no longer works.` })
+    }
+    if (form.action !== 'save') throw new HttpError(400, 'Unknown action.')
+    const { values, errors } = pageValues(form, id)
+    if (Object.keys(errors).length) return pageDetail(res, ctx, page, { values, errors, note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }, 400)
+    db.prepare(`UPDATE pages SET slug = ?, title = ?, html = ?, css = ?, js = ?, published = ?, needs_code = ?, updated_at = ?, updated_by = ? WHERE id = ?`)
+      .run(values.slug, values.title, values.html, values.css, values.js, values.published, values.needs_code, now(), ctx.user.id, id)
+    audit(db, { user: ctx.user, action: 'page-saved', detail: `/${values.slug}/${values.slug !== page.slug ? ` (was /${page.slug}/)` : ''}`, ip })
+    const moved = values.slug !== page.slug ? ` The address changed, so the old link /${page.slug}/ no longer works.` : ''
+    pageDetail(res, ctx, pageById(id), { note: { kind: 'ok', text: `Saved.${moved}` } })
+  }
+
+  async function codesPost(req, res, ctx, id) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    const page = pageById(id)
+    if (!page) return html(res, 404, V.notFoundPage())
+    const maxUses = ['1', '5', '20'].includes(form.max_uses) ? Number(form.max_uses) : null
+    const days = ['1', '7', '30', '90'].includes(form.days) ? Number(form.days) : null
+    const code = CP.newCode()
+    const t = now()
+    db.prepare(`INSERT INTO page_codes (page_id, code_hash, ends_with, label, max_uses, expires_at, created_at, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, CP.hashCode(pageSecret, code), code.slice(-2), String(form.label || '').trim().slice(0, 100), maxUses, days ? t + days * 24 * 60 * MIN : null, t, ctx.user.id)
+    audit(db, { user: ctx.user, action: 'page-code-made', detail: `/${page.slug}/${form.label ? ` for ${String(form.label).slice(0, 60)}` : ''}`, ip: clientIp(req) })
+    pageDetail(res, ctx, page, { shownCode: code })
+  }
+
+  async function codeRevokePost(req, res, ctx, id, codeId) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    const page = pageById(id)
+    const code = db.prepare('SELECT * FROM page_codes WHERE id = ? AND page_id = ?').get(codeId, id)
+    if (!page || !code) return html(res, 404, V.notFoundPage())
+    db.prepare('UPDATE page_codes SET revoked = 1 WHERE id = ?').run(codeId)
+    audit(db, { user: ctx.user, action: 'page-code-off', detail: `/${page.slug}/ ····${code.ends_with}`, ip: clientIp(req) })
+    pageDetail(res, ctx, page, { note: { kind: 'ok', text: 'Code turned off. Anyone who opened the page with it is shut out.' } })
+  }
+
+  async function importPost(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    try {
+      const results = await CP.importOldPages(db, { base: config.oldPagesBase, fetchImpl, user: ctx.user, now: now() })
+      const copied = results.filter((r) => r.result.startsWith('copied')).length
+      audit(db, { user: ctx.user, action: 'pages-imported', detail: `${copied} copied from ${config.oldPagesBase}`, ip: clientIp(req) })
+      html(res, 200, VP.importResultPage({ ...ctx, counts: counts(ctx.user), results }))
+    } catch (e) {
+      log.error(`Copying old pages failed: ${e.message}`)
+      html(res, 502, VP.importResultPage({ ...ctx, counts: counts(ctx.user), results: [], error: `Couldn't read the old site: ${e.message}` }))
+    }
+  }
+
+  // ---------- client pages (what visitors see on the pages address) ----------
+
+  const PAGE_HEADERS = {
+    'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'",
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Cross-Origin-Resource-Policy': 'same-site',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  }
+  const PLAIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+  const unlockCookie = (page) => `${config.secureCookie ? '__Secure-' : ''}iox_p${page.id}`
+
+  function servePage(res, page, cacheable, countView) {
+    if (countView) db.prepare('UPDATE pages SET views = views + 1, last_viewed_at = ? WHERE id = ?').run(now(), page.id)
+    html(res, 200, CP.assemble(page), { ...PAGE_HEADERS, 'Cache-Control': cacheable ? 'public, max-age=60' : 'private, no-store' })
+  }
+
+  // The code a visitor already unlocked this page with, if it still counts.
+  function unlockedBy(req, page) {
+    const token = CP.verify(pageSecret, 'u', parseCookies(req)[unlockCookie(page)], now())
+    if (!token || token.pageId !== page.id) return null
+    const code = db.prepare('SELECT * FROM page_codes WHERE id = ? AND page_id = ?').get(token.codeId, page.id)
+    if (!code || code.revoked || (code.expires_at && code.expires_at <= now())) return null
+    return code
+  }
+
+  async function pagesSite(req, res, url) {
+    const method = req.method
+    const p = url.pathname
+    if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', { 'Content-Type': 'text/plain' })
+    if (p === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain' })
+    const missing = () => html(res, 404, VP.missingPage(), { 'Content-Security-Policy': PLAIN_CSP })
+    const m = p.match(/^\/([a-z0-9-]{1,60})(\/?)$/i)
+    if (!m || !['GET', 'HEAD', 'POST'].includes(method)) return missing()
+    const slug = m[1].toLowerCase()
+    if (!m[2] || m[1] !== slug) return redirect(res, `/${slug}/${url.search}`, { 'Cache-Control': 'no-store' })
+    const page = db.prepare('SELECT * FROM pages WHERE slug = ?').get(slug)
+    if (!page) return missing()
+
+    // An admin's preview link opens drafts and coded pages for a short while.
+    const preview = CP.verify(pageSecret, 'p', url.searchParams.get('preview'), now())
+    if (method !== 'POST' && preview && preview.pageId === page.id) return servePage(res, page, false, false)
+    if (!page.published) return missing()
+    if (!page.needs_code) return method === 'POST' ? missing() : servePage(res, page, true, true)
+
+    const action = `/${slug}/`
+    const ask = (status, error) => html(res, status, VP.unlockPage({ title: page.title, error, action }), { 'Content-Security-Policy': PLAIN_CSP })
+    if (method !== 'POST') return unlockedBy(req, page) ? servePage(res, page, false, true) : ask(200)
+
+    const origin = req.headers.origin
+    const sameSite = !origin || origin === config.pagesOrigin || (origin === 'null' && req.headers['sec-fetch-site'] === 'same-origin')
+    if (!sameSite) return ask(403, 'Open the page from its own address and try again.')
+    const ip = clientIp(req)
+    if (!limiter.hit(`unlock:${ip}`, 10, 15 * MIN)) return ask(429, 'Too many tries from here. Wait 15 minutes and try again.')
+    let form
+    try {
+      form = await readForm(req, 2048)
+    } catch {
+      return ask(400, 'Type the code and try again.')
+    }
+    const code = db.prepare('SELECT * FROM page_codes WHERE page_id = ? AND code_hash = ?').get(page.id, CP.hashCode(pageSecret, form.code))
+    if (!code || CP.codeState(code, now()) !== 'active') {
+      return ask(401, code ? 'That code has ended. Ask the person who shared this page for a new one.' : "That code didn't work. Check it and try again.")
+    }
+    db.prepare('UPDATE page_codes SET uses = uses + 1 WHERE id = ?').run(code.id)
+    db.prepare('INSERT INTO page_code_uses (code_id, at, ip, agent) VALUES (?, ?, ?, ?)').run(code.id, now(), ip, agentOf(req))
+    const until = Math.min(now() + CP.UNLOCK_MS, code.expires_at || Infinity)
+    const value = CP.sign(pageSecret, 'u', page.id, code.id, until)
+    res.setHeader('Set-Cookie', `${unlockCookie(page)}=${value}; Path=/${slug}/; HttpOnly; SameSite=Lax${config.secureCookie ? '; Secure' : ''}; Max-Age=${Math.floor((until - now()) / 1000)}`)
+    redirect(res, action, { 'Cache-Control': 'no-store' })
+  }
+
   // ---------- static files ----------
 
   async function staticFile(res, name) {
@@ -421,6 +626,10 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     const path = url.pathname.replace(/\/+$/, '') || '/'
     const method = req.method
     try {
+      // The pages address only ever serves client pages, never the admin.
+      const host = String(req.headers.host || '').toLowerCase()
+      if (host === pagesHost) return await pagesSite(req, res, url)
+
       if (path === '/api/contact') {
         if (method !== 'POST') return send(res, 405, 'Method not allowed', { Allow: 'POST', 'Content-Type': 'text/plain' })
         return await contact(req, res)
@@ -531,6 +740,39 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
         const target = db.prepare('SELECT * FROM users WHERE id = ?').get(id)
         if (!target) return html(res, 404, V.notFoundPage())
         return html(res, 200, V.userPage({ user, session, counts: counts(user), target, isSelf: target.id === user.id }))
+      }
+
+      if (path === '/pages') {
+        allow('pages')
+        if (method === 'POST') return await pagesPost(req, res, ctx)
+        return pagesList(res, ctx)
+      }
+      if (path === '/pages/new' && method === 'GET') {
+        allow('pages')
+        return html(res, 200, VP.newPagePage({ user, session, counts: counts(user), origin: config.pagesOrigin }))
+      }
+      if (path === '/pages/import' && method === 'POST') {
+        allow('importPages')
+        return await importPost(req, res, ctx)
+      }
+      m = path.match(/^\/pages\/(\d{1,9})$/)
+      if (m) {
+        allow('pages')
+        const id = Number(m[1])
+        if (method === 'POST') return await pagePost(req, res, ctx, id)
+        const page = pageById(id)
+        if (!page) return html(res, 404, V.notFoundPage())
+        return pageDetail(res, ctx, page)
+      }
+      m = path.match(/^\/pages\/(\d{1,9})\/codes$/)
+      if (m && method === 'POST') {
+        allow('pages')
+        return await codesPost(req, res, ctx, Number(m[1]))
+      }
+      m = path.match(/^\/pages\/(\d{1,9})\/codes\/(\d{1,9})\/revoke$/)
+      if (m && method === 'POST') {
+        allow('pages')
+        return await codeRevokePost(req, res, ctx, Number(m[1]), Number(m[2]))
       }
 
       if (path === '/activity' && method === 'GET') {

@@ -187,3 +187,21 @@ ol.steps li { margin-bottom: 6px; }
 
 .pager { margin-top: 14px; }
 .sub { display: block; }
+
+/* ---------- client pages ---------- */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88rem; }
+form.stack.wide { max-width: none; }
+textarea.mono { min-height: 120px; resize: vertical; line-height: 1.45; tab-size: 2; }
+.addr { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.addr span { color: var(--muted); font-size: .92rem; }
+.addr input { flex: 1 1 180px; width: auto; }
+.opt { font-weight: 400; color: var(--muted); font-size: .82rem; }
+fieldset.choice { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 12px; margin: 0; display: grid; gap: 8px; }
+fieldset.choice legend { font-weight: 600; font-size: .9rem; padding: 0 4px; }
+fieldset.choice label, label.check { display: flex; gap: 9px; align-items: flex-start; font-weight: 400; }
+fieldset.choice input, label.check input { margin-top: .25rem; }
+form.row-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; }
+.codebox { border-color: var(--green); background: var(--green-l); }
+.codebox .secret { background: #fff; font-size: 1.4rem; text-align: center; }
+h3 { font-size: 1rem; margin: 18px 0 8px; }
+@media (max-width: 760px) { form.row-form { grid-template-columns: 1fr; } }

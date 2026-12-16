@@ -11,6 +11,7 @@ import { openDb } from '../lib/db.mjs'
 import { createApp, readConfig } from '../lib/app.mjs'
 import { hashPassword } from '../lib/passwords.mjs'
 import { newSecret, codeAt, stepNow } from '../lib/totp.mjs'
+import { assemble } from '../lib/clientpages.mjs'
 
 const out = process.argv[2]
 if (!out) {
@@ -23,7 +24,22 @@ const db = openDb(join(work, 'snap.db'))
 
 let clock = Date.now()
 const config = { ...readConfig({}), secureCookie: false, smtp: null }
-const server = http.createServer(createApp({ db, config, now: () => clock, log: { error() {} } }))
+// The old client pages, by the titles and addresses the old site lists. The preview doesn't read the
+// old site: each copy here holds a short note instead of the real page, which the real button copies.
+const OLD_PAGES = [
+  ['secode-investor-dashboard', 'SECODE Investor Dashboard'],
+  ['palika-agent', 'Palika Agent — AI Governance Platform | IOXET Labs'],
+  ['sta-lucia', 'Sta. Lucia Group — AI Strategy Intelligence Brief'],
+  ['fraud-management-system', 'Fraud Management System'],
+  ['securebank-for-prabhu', 'SecureBank AI Platform for Prabhu Bank'],
+]
+const fakeOld = async (url) => {
+  if (url.endsWith('/api/sites/?format=json')) {
+    return { ok: true, status: 200, json: async () => ({ data: OLD_PAGES.map(([slug, title]) => ({ slug, title, is_public: true, is_published: true })) }) }
+  }
+  return { ok: true, status: 200, text: async () => '<p>In the preview this is a stand-in. The real button copies the page itself from the old site.</p>' }
+}
+const server = http.createServer(createApp({ db, config, now: () => clock, log: { error() {} }, fetchImpl: fakeOld }))
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const base = `http://127.0.0.1:${server.address().port}`
 const ADMIN = config.adminOrigin
@@ -100,6 +116,45 @@ pages['user.html'] = (await b.go('/users/2')).text
 pages['account.html'] = (await b.go('/account')).text
 pages['password.html'] = (await b.go('/account/password')).text
 pages['authenticator.html'] = (await b.go('/account/authenticator')).text
+
+// Client pages: copy the old ones, add a sample page that needs a code, and make a code for it.
+pages['pages-import.html'] = (await b.go('/pages/import', { form: { csrf: b.csrf(pages['index.html']) } })).text
+pages['page-new.html'] = (await b.go('/pages/new')).text
+clock += 3600000
+await b.go('/pages', {
+  form: {
+    csrf: b.csrf(pages['page-new.html']), title: 'Sample client brief', slug: 'sample-brief', needs_code: '1', published: '1', css: '', js: '',
+    html: '<main style="font-family:system-ui;max-width:640px;margin:60px auto;padding:0 20px"><h1>Sample client brief</h1><p>A page like this is written in the admin and opens at pages.ioxet.com/sample-brief/ once the visitor types their code.</p></main>',
+  },
+})
+const sampleId = db.prepare('SELECT id FROM pages WHERE slug = ?').get('sample-brief').id
+const detail = await b.go(`/pages/${sampleId}`)
+await b.go(`/pages/${sampleId}/codes`, { form: { csrf: b.csrf(detail.text), label: 'Sample Bank, IT team', max_uses: '', days: '30' } })
+pages['page-code.html'] = (await b.go(`/pages/${sampleId}/codes`, { form: { csrf: b.csrf(detail.text), label: 'Sample Bank, board', max_uses: '1', days: '7' } })).text
+const sampleCode = pages['page-code.html'].match(/class="secret">([A-Z0-9-]+)</)[1]
+pages['pages.html'] = (await b.go('/pages')).text
+
+// What a visitor sees on the pages address: the code form, then the page.
+const PAGES_HOST = new URL(config.pagesOrigin).host
+const onPages = (path, form) => new Promise((resolve, reject) => {
+  const body = form ? new URLSearchParams(form).toString() : ''
+  const req = http.request({ host: '127.0.0.1', port: server.address().port, path, method: form ? 'POST' : 'GET',
+    headers: { host: PAGES_HOST, ...(form ? { 'content-type': 'application/x-www-form-urlencoded', origin: config.pagesOrigin } : {}) } }, (res) => {
+    let text = ''
+    res.setEncoding('utf8')
+    res.on('data', (c) => (text += c))
+    res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text }))
+  })
+  req.on('error', reject)
+  req.end(body)
+})
+pages['unlock.html'] = (await onPages('/sample-brief/')).text
+pages['unlock-wrong.html'] = (await onPages('/sample-brief/', { code: 'AAAA-BBBB-CC' })).text
+const opened = await onPages('/sample-brief/', { code: sampleCode })
+if (opened.status !== 303) throw new Error('sample code did not open the page')
+pages['client-page.html'] = assemble(db.prepare('SELECT * FROM pages WHERE id = ?').get(sampleId))
+clock += 7200000
+pages['page.html'] = (await b.go(`/pages/${sampleId}`)).text
 pages['activity.html'] = (await b.go('/activity')).text
 
 // The first-sign-in screens, as the sample HR user would see them.
@@ -118,25 +173,29 @@ const LINKS = {
   '/messages?status=handled': 'messages-all.html', '/users': 'users.html', '/users/new': 'user-new.html',
   '/account': 'account.html', '/account/password': 'password.html',
   '/account/authenticator': 'authenticator.html', '/activity': 'activity.html',
+  '/pages': 'pages.html', '/pages/new': 'page-new.html',
 }
 const link = (path) => {
   if (path.startsWith('/static/')) return path.slice(1)
   if (LINKS[path]) return LINKS[path]
   if (/^\/messages\/\d+$/.test(path)) return 'message.html'
   if (/^\/users\/\d+$/.test(path)) return 'user.html'
+  if (/^\/pages\/\d+$/.test(path)) return 'page.html'
   return '#'
 }
 const BANNER = '<div class="preview-banner">Preview with sample data. Pages: ' +
   [['index.html', 'Overview'], ['messages.html', 'Messages'], ['message.html', 'One message'], ['users.html', 'Users'],
-    ['user.html', 'One user'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
+    ['user.html', 'One user'], ['pages.html', 'Client pages'], ['page.html', 'One page'], ['page-code.html', 'New code'],
+    ['unlock.html', 'Code form (visitor)'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
     ['first-password.html', 'First sign-in'], ['authenticator.html', 'Authenticator']]
     .map(([f, n]) => `<a href="${f}">${n}</a>`).join(' · ') +
   ' · <a href="../index.html">Back to the site</a></div>'
 // On the two sign-in screens the button moves on to the next screen, so the flow can be tried.
-const NEXT = { 'login.html': 'code.html', 'code.html': 'index.html' }
+const NEXT = { 'login.html': 'code.html', 'code.html': 'index.html', 'unlock.html': 'client-page.html', 'unlock-wrong.html': 'client-page.html' }
 await mkdir(out, { recursive: true })
 for (const [file, text] of Object.entries(pages)) {
   const html = text
+    .replace(new RegExp(`href="${config.pagesOrigin}/[^"]*"`, 'g'), 'href="unlock.html"')
     .replace(/(href|src)="(\/[^"]*)"/g, (_, attr, path) => `${attr}="${link(path.replace(/&amp;/g, '&'))}"`)
     .replace(/action="[^"]*"/g, `action="${NEXT[file] || '#'}"`)
     .replace(/method="post"/g, 'method="get"')

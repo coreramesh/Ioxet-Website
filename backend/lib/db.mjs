@@ -62,6 +62,47 @@ const MIGRATIONS = [
      ip TEXT NOT NULL DEFAULT ''
    );
    CREATE INDEX audit_at ON audit(at);`,
+
+  // 2: client pages, their access codes, and a log of each time a code is used.
+  `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+   CREATE TABLE pages (
+     id INTEGER PRIMARY KEY,
+     slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+     title TEXT NOT NULL,
+     html TEXT NOT NULL DEFAULT '',
+     css TEXT NOT NULL DEFAULT '',
+     js TEXT NOT NULL DEFAULT '',
+     published INTEGER NOT NULL DEFAULT 0,
+     needs_code INTEGER NOT NULL DEFAULT 0,
+     source TEXT NOT NULL DEFAULT '',
+     views INTEGER NOT NULL DEFAULT 0,
+     last_viewed_at INTEGER,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+   );
+   CREATE TABLE page_codes (
+     id INTEGER PRIMARY KEY,
+     page_id INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+     code_hash TEXT NOT NULL UNIQUE,
+     ends_with TEXT NOT NULL DEFAULT '',
+     label TEXT NOT NULL DEFAULT '',
+     max_uses INTEGER,
+     uses INTEGER NOT NULL DEFAULT 0,
+     expires_at INTEGER,
+     revoked INTEGER NOT NULL DEFAULT 0,
+     created_at INTEGER NOT NULL,
+     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+   );
+   CREATE INDEX page_codes_page ON page_codes(page_id);
+   CREATE TABLE page_code_uses (
+     id INTEGER PRIMARY KEY,
+     code_id INTEGER NOT NULL REFERENCES page_codes(id) ON DELETE CASCADE,
+     at INTEGER NOT NULL,
+     ip TEXT NOT NULL DEFAULT '',
+     agent TEXT NOT NULL DEFAULT ''
+   );
+   CREATE INDEX page_code_uses_code ON page_code_uses(code_id, at);`,
 ]
 
 export function openDb(file) {
