@@ -12,6 +12,8 @@ import { sendMail } from './mailer.mjs'
 import * as V from './views.mjs'
 import * as VP from './views-pages.mjs'
 import * as CP from './clientpages.mjs'
+import * as C from './content.mjs'
+import * as VC from './views-content.mjs'
 
 const STATIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'static')
 const STATIC_TYPES = { '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
@@ -30,6 +32,8 @@ const CAN = {
   activity: ['admin'],
   pages: ['admin', 'editor'],
   importPages: ['admin'],
+  content: ['admin', 'editor'],
+  publishContent: ['admin'],
 }
 
 const sha = (s) => createHash('sha256').update(s).digest('hex')
@@ -55,6 +59,10 @@ export function readConfig(env = process.env) {
     notifyFrom: env.NOTIFY_FROM || env.SMTP_USER || '',
     pagesOrigin: (env.PAGES_ORIGIN || 'https://pages.ioxet.com').replace(/\/$/, ''),
     oldPagesBase: env.OLD_PAGES_BASE || 'https://api.ioxet.com',
+    // Site content (step 3): a GitHub key that can update the website repository's main branch.
+    github: env.GITHUB_TOKEN
+      ? { token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO || 'coreramesh/Ioxet-Website', branch: env.GITHUB_BRANCH || 'main' }
+      : null,
   }
 }
 
@@ -534,6 +542,230 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     }
   }
 
+  // ---------- site content ----------
+
+  const gh = config.github ? C.gitHub({ ...config.github, fetchImpl }) : null
+  const contentState = () => db.prepare('SELECT * FROM content_state WHERE id = 1').get() || null
+  const pendingPhotos = () => new Set(db.prepare('SELECT name FROM content_photos').all().map((r) => r.name))
+  const saveDraft = (draft, user) =>
+    db.prepare('UPDATE content_state SET draft = ?, updated_at = ?, updated_by = ? WHERE id = 1').run(JSON.stringify(draft), now(), user.id)
+  const ghNote = (e) => ({ kind: 'bad', text: e instanceof C.GitHubError ? e.message : `Couldn't reach GitHub: ${e.message}` })
+
+  async function contentHomePage(res, ctx, note, status = 200) {
+    const state = contentState()
+    let changes = [], problems = [], last = null, deploy = null
+    if (state) {
+      const base = JSON.parse(state.base), draft = JSON.parse(state.draft)
+      changes = C.changes(base, draft)
+      problems = C.problems(draft, new Set([...JSON.parse(state.repo_photos), ...pendingPhotos()]))
+      last = db.prepare('SELECT * FROM content_publishes ORDER BY id DESC LIMIT 1').get() || null
+      if (last && gh && now() - last.at < 6 * 60 * MIN) {
+        try {
+          deploy = { run: await gh.deployOf(last.commit_sha) }
+        } catch (e) {
+          deploy = { error: "Couldn't read the site update's progress from GitHub." }
+        }
+      }
+    }
+    html(res, status, VC.contentHome({ ...ctx, counts: counts(ctx.user), configured: !!gh, state, changes, problems, canPublish: CAN.publishContent.includes(ctx.user.role), last, deploy, note }))
+  }
+
+  async function contentLoad(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    if (!gh) return redirect(res, '/content')
+    const state = contentState()
+    if (state && C.changes(JSON.parse(state.base), JSON.parse(state.draft)).length && form.confirm !== 'yes') return redirect(res, '/content')
+    let live
+    try {
+      live = await gh.load()
+    } catch (e) {
+      log.error(`Loading site content failed: ${e.message}`)
+      return contentHomePage(res, ctx, ghNote(e), 502)
+    }
+    const text = JSON.stringify(live.content)
+    db.prepare(`INSERT INTO content_state (id, base, base_sha, repo_photos, draft, loaded_at, updated_at, updated_by) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET base = excluded.base, base_sha = excluded.base_sha, repo_photos = excluded.repo_photos,
+                draft = excluded.draft, loaded_at = excluded.loaded_at, updated_at = excluded.updated_at, updated_by = excluded.updated_by`)
+      .run(text, live.blobSha, JSON.stringify(live.photos), text, now(), now(), ctx.user.id)
+    db.prepare('DELETE FROM content_photos').run()
+    audit(db, { user: ctx.user, action: 'content-loaded', ip: clientIp(req) })
+    contentHomePage(res, ctx, { kind: 'ok', text: 'Loaded what is live on ioxet.com now.' })
+  }
+
+  async function contentPublish(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!gh || !state) return redirect(res, '/content')
+    const base = JSON.parse(state.base), draft = JSON.parse(state.draft)
+    const changes = C.changes(base, draft)
+    if (!changes.length) return contentHomePage(res, ctx, { kind: 'ok', text: 'Nothing to publish: the draft matches what is live.' })
+    const pending = pendingPhotos()
+    const problems = C.problems(draft, new Set([...JSON.parse(state.repo_photos), ...pending]))
+    if (problems.length) return contentHomePage(res, ctx, { kind: 'bad', text: 'Not published. Fix the points listed below first.' }, 400)
+    const used = new Set((draft.team || []).map((m) => m.photo).filter((p) => p && pending.has(p)))
+    const photos = [...used].map((name) => db.prepare('SELECT name, data FROM content_photos WHERE name = ?').get(name))
+    const summary = changes.slice(0, 6).join('; ') + (changes.length > 6 ? `; and ${changes.length - 6} more` : '')
+    let done
+    try {
+      done = await gh.publish({
+        content: draft,
+        baseBlobSha: state.base_sha,
+        photos,
+        message: `Site content: ${summary}\n\nPublished from admin.ioxet.com by ${ctx.user.username}.`,
+      })
+    } catch (e) {
+      log.error(`Publishing site content failed: ${e.message}`)
+      const text = e.status === 409
+        ? 'Not published: the website\'s content was changed on GitHub since you started. Load the live content again below, then make your changes again.'
+        : `Not published. ${ghNote(e).text}`
+      return contentHomePage(res, ctx, { kind: 'bad', text }, 502)
+    }
+    const repoPhotos = [...new Set([...JSON.parse(state.repo_photos), ...used])]
+    db.prepare('UPDATE content_state SET base = draft, base_sha = ?, repo_photos = ? WHERE id = 1').run(done.blobSha, JSON.stringify(repoPhotos))
+    db.prepare('DELETE FROM content_photos').run()
+    db.prepare('INSERT INTO content_publishes (at, user_id, username, commit_sha, summary) VALUES (?, ?, ?, ?, ?)').run(now(), ctx.user.id, ctx.user.username, done.commit, summary)
+    audit(db, { user: ctx.user, action: 'content-published', detail: summary.slice(0, 200), ip: clientIp(req) })
+    contentHomePage(res, ctx, { kind: 'ok', text: 'Published. ioxet.com updates in about 2 minutes.' })
+  }
+
+  async function sectionPost(req, res, ctx, key) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const { values, errors } = C.readSection(key, form)
+    if (Object.keys(errors).length) {
+      return html(res, 400, VC.sectionPage({ ...ctx, counts: counts(ctx.user), key, values, errors, note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }))
+    }
+    saveDraft({ ...JSON.parse(state.draft), ...values }, ctx.user)
+    contentHomePage(res, ctx, { kind: 'ok', text: `${C.SECTIONS[key].title}: draft saved.` })
+  }
+
+  async function useCasesPost(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req, 64 * 1024)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const { list, errors } = C.readUseCases(form)
+    if (Object.keys(errors).length) {
+      return html(res, 400, VC.useCasesPage({ ...ctx, counts: counts(ctx.user), list, errors, note: { kind: 'bad', text: 'Not saved. Check the use cases marked below.' } }))
+    }
+    saveDraft({ ...JSON.parse(state.draft), useCases: list }, ctx.user)
+    contentHomePage(res, ctx, { kind: 'ok', text: 'Use cases: draft saved.' })
+  }
+
+  async function memberPost(req, res, ctx, index) {
+    checkOrigin(req)
+    const { fields, files } = await C.readMultipart(req, 2 * 1024 * 1024, HttpError)
+    checkCsrf(fields, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = JSON.parse(state.draft)
+    const team = draft.team || []
+    if (index != null && !team[index]) return html(res, 404, V.notFoundPage())
+    const old = index != null ? team[index] : {}
+    const { member, errors } = C.readMember(fields)
+    member.photo = fields.no_photo === '1' ? null : old.photo || null
+    const file = files.photo
+    let kind = null
+    if (file) {
+      kind = C.photoType(file.data)
+      if (!kind) errors.photo = 'Use a WebP, JPEG or PNG picture.'
+      else if (file.data.length > C.PHOTO_MAX) errors.photo = 'The picture is larger than 600 KB. Make it smaller and try again.'
+    }
+    if (Object.keys(errors).length) {
+      return html(res, 400, VC.memberPage({ ...ctx, counts: counts(ctx.user), index, member: { ...member, photo: old.photo || null }, errors, pending: pendingPhotos(), note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }))
+    }
+    if (file) {
+      member.photo = `${C.slugName(member.name)}-${randomBytes(3).toString('hex')}.${kind.ext}`
+      db.prepare('INSERT INTO content_photos (name, type, data, created_at, created_by) VALUES (?, ?, ?, ?, ?)').run(member.photo, kind.type, file.data, now(), ctx.user.id)
+    }
+    if (index == null) team.push(member)
+    else team[index] = member
+    saveDraft({ ...draft, team }, ctx.user)
+    html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team, pending: pendingPhotos(), note: { kind: 'ok', text: `${member.name}: draft saved.` } }))
+  }
+
+  async function teamMove(req, res, ctx, index, how) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = JSON.parse(state.draft)
+    const team = draft.team || []
+    if (!team[index]) return html(res, 404, V.notFoundPage())
+    let note
+    if (how === 'remove') {
+      const [gone] = team.splice(index, 1)
+      note = `${gone.name} will be taken off the About page when you publish.`
+    } else {
+      const to = how === 'up' ? index - 1 : index + 1
+      if (to >= 0 && to < team.length) [team[index], team[to]] = [team[to], team[index]]
+      note = 'Order changed.'
+    }
+    saveDraft({ ...draft, team }, ctx.user)
+    html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team, pending: pendingPhotos(), note: { kind: 'ok', text: note } }))
+  }
+
+  async function contentRoutes(req, res, ctx, path, method, allow) {
+    allow('content')
+    if (path === '/content') {
+      if (method !== 'GET') throw new HttpError(405, 'Method not allowed')
+      return contentHomePage(res, ctx)
+    }
+    if (path === '/content/load' && method === 'POST') return contentLoad(req, res, ctx)
+    if (path === '/content/publish' && method === 'POST') {
+      allow('publishContent')
+      return contentPublish(req, res, ctx)
+    }
+    let m = path.match(/^\/content\/photo\/([a-z0-9-]+\.(?:webp|jpg|png))$/)
+    if (m && method === 'GET') {
+      const p = db.prepare('SELECT type, data FROM content_photos WHERE name = ?').get(m[1])
+      if (!p) return html(res, 404, V.notFoundPage())
+      return send(res, 200, Buffer.from(p.data), { 'Content-Type': p.type, 'Cache-Control': 'private, max-age=600' })
+    }
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = JSON.parse(state.draft)
+    m = path.match(/^\/content\/(company|amigaa|oneerp)$/)
+    if (m) {
+      if (method === 'POST') return sectionPost(req, res, ctx, m[1])
+      return html(res, 200, VC.sectionPage({ ...ctx, counts: counts(ctx.user), key: m[1], values: draft }))
+    }
+    if (path === '/content/use-cases') {
+      if (method === 'POST') return useCasesPost(req, res, ctx)
+      return html(res, 200, VC.useCasesPage({ ...ctx, counts: counts(ctx.user), list: draft.useCases || [] }))
+    }
+    if (path === '/content/team' && method === 'GET') {
+      return html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team: draft.team || [], pending: pendingPhotos() }))
+    }
+    if (path === '/content/team/new') {
+      if (method === 'POST') {
+        if ((draft.team || []).length >= C.MAX_TEAM) throw new HttpError(400, 'The team list is full.')
+        return memberPost(req, res, ctx, null)
+      }
+      return html(res, 200, VC.memberPage({ ...ctx, counts: counts(ctx.user), index: null, member: null, pending: pendingPhotos() }))
+    }
+    m = path.match(/^\/content\/team\/(\d{1,3})$/)
+    if (m) {
+      const i = Number(m[1])
+      if (method === 'POST') return memberPost(req, res, ctx, i)
+      const member = (draft.team || [])[i]
+      if (!member) return html(res, 404, V.notFoundPage())
+      return html(res, 200, VC.memberPage({ ...ctx, counts: counts(ctx.user), index: i, member, pending: pendingPhotos() }))
+    }
+    m = path.match(/^\/content\/team\/(\d{1,3})\/(up|down|remove)$/)
+    if (m && method === 'POST') return teamMove(req, res, ctx, Number(m[1]), m[2])
+    return html(res, 404, V.notFoundPage())
+  }
+
   // ---------- client pages (what visitors see on the pages address) ----------
 
   const PAGE_HEADERS = {
@@ -741,6 +973,8 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
         if (!target) return html(res, 404, V.notFoundPage())
         return html(res, 200, V.userPage({ user, session, counts: counts(user), target, isSelf: target.id === user.id }))
       }
+
+      if (path === '/content' || path.startsWith('/content/')) return await contentRoutes(req, res, ctx, path, method, allow)
 
       if (path === '/pages') {
         allow('pages')

@@ -8,7 +8,7 @@ old Django admin (api.ioxet.com) stays as it is.
 Do these steps once, in order. Nothing here asks you to paste a password or key into a chat or into
 this repository.
 
-## What it does today (steps 1 and 2)
+## What it does today (steps 1 to 3)
 
 - **Sign-in:** user name, password and a 6-digit code from an authenticator app (Google
   Authenticator, Microsoft Authenticator, 1Password and the like). The first sign-in makes you pick
@@ -23,6 +23,11 @@ this repository.
   Codes can be one-time or reusable, end after a set number of days, and can be turned off; every
   use is logged. A button copies the published pages from the old site (api.ioxet.com) without
   changing anything there. Admins and Editors manage pages; only Admins copy the old ones.
+- **Site content** (step 3): contact details, Amigaa and OneERP facts and prices, use cases and the
+  team (with photos). Admins and Editors save drafts; an Admin's Publish commits them to the
+  website repository (`content/site.json` and `src/img/team/`) in one commit on `main`, and the
+  usual GitHub deploy rebuilds ioxet.com in about 2 minutes. If someone changed the content on
+  GitHub meanwhile, Publish refuses rather than overwrite it.
 
 Protections: 5 wrong tries lock an account for 15 minutes; sign-in is rate-limited per address;
 sessions end after 60 minutes idle or 12 hours; every form is protected against cross-site
@@ -168,6 +173,43 @@ The settings `PAGES_ORIGIN` and `OLD_PAGES_BASE` in `/etc/ioxet-admin/env` defau
 **Good to know:** pages are written by your team, so they may run their own scripts. They are
 served from pages.ioxet.com, a different address from the admin, so a page's script can never reach
 an admin's sign-in. All pages share that one address, so give it only pages you trust.
+
+## Step 3: site content
+
+Publishing needs a GitHub key that can update the website repository. You make it on GitHub and
+put it only in the server's settings file; it is never typed into the admin or a chat.
+
+**a. Make the key.** On GitHub: your picture > Settings > Developer settings > Personal access
+tokens > Fine-grained tokens > Generate new token.
+
+- Token name: `ioxet-admin site content`
+- Expiration: 1 year (put a reminder in your calendar to renew it)
+- Repository access: Only select repositories > `Ioxet-Website`
+- Permissions > Repository permissions: **Contents: Read and write**, **Actions: Read-only**
+  (Metadata: Read-only is added by itself). Nothing else.
+
+Generate it and copy it.
+
+**b. Give it to the admin.**
+
+```bash
+sudo nano /etc/ioxet-admin/env
+```
+
+Add this line at the end, pasting the key after the `=`, then save (Ctrl+O, Enter, Ctrl+X):
+
+```
+GITHUB_TOKEN=
+```
+
+```bash
+sudo systemctl restart ioxet-admin
+```
+
+**c. Start.** Sign in at admin.ioxet.com > Site content > "Load the live content".
+
+If the key ever leaks, delete it on GitHub (same page as in a.) and make a new one. The key can
+only change this one repository.
 
 ## Backups
 

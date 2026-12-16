@@ -4,7 +4,7 @@ import { esc } from './http.mjs'
 export const ROLE_NAMES = { admin: 'Admin', editor: 'Editor', hr: 'HR' }
 export const ROLE_HELP = {
   admin: 'Everything, including users and the sign-in log.',
-  editor: 'Messages and client pages; site content once it is added.',
+  editor: 'Messages, client pages and site content (an admin publishes it).',
   hr: 'Jobs and applications, once careers is added.',
 }
 
@@ -42,7 +42,7 @@ const NAV = [
   { key: 'home', href: '/', label: 'Overview', roles: ['admin', 'editor', 'hr'] },
   { key: 'messages', href: '/messages', label: 'Messages', roles: ['admin', 'editor'] },
   { key: 'pages', href: '/pages', label: 'Client pages', roles: ['admin', 'editor'] },
-  { key: 'content', label: 'Site content', soon: true, roles: ['admin', 'editor'] },
+  { key: 'content', href: '/content', label: 'Site content', roles: ['admin', 'editor'] },
   { key: 'jobs', label: 'Careers', soon: true, roles: ['admin', 'hr'] },
   { key: 'users', href: '/users', label: 'Users', roles: ['admin'] },
   { key: 'activity', href: '/activity', label: 'Sign-in log', roles: ['admin'] },
@@ -128,7 +128,7 @@ ${canMessages ? `<div class="stats">
 ${messageTable(recent)}
 </section>` : `<section class="box"><p>Careers and job applications are coming next. Nothing here needs you yet.</p></section>`}
 <section class="box"><h2>Coming next</h2>
-<p class="muted">Editing the site's content, then careers.</p></section>`,
+<p class="muted">Careers: job posts and applications.</p></section>`,
   })
 }
 
@@ -362,6 +362,8 @@ const ACTIONS = {
   'page-code-made': 'Made an access code',
   'page-code-off': 'Turned off an access code',
   'pages-imported': 'Copied the old client pages',
+  'content-loaded': 'Loaded the live site content',
+  'content-published': 'Published site content',
 }
 
 export function activityPage({ user, session, counts, rows }) {

@@ -3,7 +3,7 @@
 // the same way a person would, so the pages are exactly what the admin shows.
 //   node --disable-warning=ExperimentalWarning scripts/snapshot.mjs <output folder>
 import http from 'node:http'
-import { mkdtemp, mkdir, writeFile, cp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, cp, readFile, rm, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,7 +23,7 @@ const work = await mkdtemp(join(tmpdir(), 'ioxet-admin-snap-'))
 const db = openDb(join(work, 'snap.db'))
 
 let clock = Date.now()
-const config = { ...readConfig({}), secureCookie: false, smtp: null }
+const config = { ...readConfig({}), secureCookie: false, smtp: null, github: { token: 'preview', repo: 'preview/site', branch: 'main' } }
 // The old client pages, by the titles and addresses the old site lists. The preview doesn't read the
 // old site: each copy here holds a short note instead of the real page, which the real button copies.
 const OLD_PAGES = [
@@ -39,7 +39,22 @@ const fakeOld = async (url) => {
   }
   return { ok: true, status: 200, text: async () => '<p>In the preview this is a stand-in. The real button copies the page itself from the old site.</p>' }
 }
-const server = http.createServer(createApp({ db, config, now: () => clock, log: { error() {} }, fetchImpl: fakeOld }))
+// GitHub, for the preview: answers with the site's real content file and photo names from this
+// repository, and accepts the Publish without sending anything anywhere.
+const siteJson = await readFile(join(HERE, '..', '..', 'content', 'site.json'), 'utf8')
+const teamPhotos = (await readdir(join(HERE, '..', '..', 'src', 'img', 'team')))
+const ok = (body) => ({ ok: true, status: 200, json: async () => body })
+const fakeGitHub = async (url, opts = {}) => {
+  const p = new URL(url).pathname.replace('/repos/preview/site', '')
+  if (p === '/git/ref/heads/main') return ok({ object: { sha: 'c1' } })
+  if (p === '/contents/content/site.json') return ok({ sha: 'b1', content: Buffer.from(siteJson).toString('base64') })
+  if (p === '/contents/src/img/team') return ok(teamPhotos.map((name) => ({ name })))
+  if (p.startsWith('/git/commits/') && (opts.method || 'GET') === 'GET') return ok({ tree: { sha: 't1' } })
+  if (p === '/actions/runs') return ok({ workflow_runs: [{ status: 'completed', conclusion: 'success', html_url: '#' }] })
+  return ok({ sha: 'x' + Math.random().toString(16).slice(2) })
+}
+const fetchAll = (url, opts) => (String(url).startsWith('https://api.github.com/') ? fakeGitHub(url, opts) : fakeOld(url, opts))
+const server = http.createServer(createApp({ db, config, now: () => clock, log: { error() {} }, fetchImpl: fetchAll }))
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const base = `http://127.0.0.1:${server.address().port}`
 const ADMIN = config.adminOrigin
@@ -154,6 +169,20 @@ if (opened.status !== 303) throw new Error('sample code did not open the page')
 pages['client-page.html'] = assemble(db.prepare('SELECT * FROM pages WHERE id = ?').get(sampleId))
 clock += 1800000 // half an hour later (the session stays open)
 pages['page.html'] = (await b.go(`/pages/${sampleId}`)).text
+
+// Site content: load what is live, make a sample change, then show the screens.
+pages['content-start.html'] = (await b.go('/content')).text
+await b.go('/content/load', { form: { csrf: b.csrf(pages['content-start.html']) } })
+const uc = await b.go('/content/use-cases')
+await b.go('/content/use-cases', { form: { csrf: b.csrf(uc.text), product0: 'Amigaa', who0: 'Sample customer', automated0: 'Sample: answers delivery and price questions on Messenger', result0: 'Sample result, to be replaced with a real one' } })
+pages['content.html'] = (await b.go('/content')).text
+pages['content-company.html'] = (await b.go('/content/company')).text
+pages['content-amigaa.html'] = (await b.go('/content/amigaa')).text
+pages['content-oneerp.html'] = (await b.go('/content/oneerp')).text
+pages['content-use-cases.html'] = (await b.go('/content/use-cases')).text
+pages['content-team.html'] = (await b.go('/content/team')).text
+pages['content-member.html'] = (await b.go('/content/team/1')).text
+pages['content-published.html'] = (await b.go('/content/publish', { form: { csrf: b.csrf(pages['content.html']) } })).text
 pages['activity.html'] = (await b.go('/activity')).text
 
 // The first-sign-in screens, as the sample HR user would see them.
@@ -178,6 +207,9 @@ const LINKS = {
   '/account': 'account.html', '/account/password': 'password.html',
   '/account/authenticator': 'authenticator.html', '/activity': 'activity.html',
   '/pages': 'pages.html', '/pages/new': 'page-new.html',
+  '/content': 'content.html', '/content/company': 'content-company.html', '/content/amigaa': 'content-amigaa.html',
+  '/content/oneerp': 'content-oneerp.html', '/content/use-cases': 'content-use-cases.html', '/content/team': 'content-team.html',
+  '/content/team/new': 'content-member.html',
 }
 const link = (path) => {
   if (path.startsWith('/static/')) return path.slice(1)
@@ -185,12 +217,14 @@ const link = (path) => {
   if (/^\/messages\/\d+$/.test(path)) return 'message.html'
   if (/^\/users\/\d+$/.test(path)) return 'user.html'
   if (/^\/pages\/\d+$/.test(path)) return 'page.html'
+  if (/^\/content\/team\/\d+$/.test(path)) return 'content-member.html'
   return '#'
 }
 const BANNER = '<div class="preview-banner">Preview with sample data. Pages: ' +
   [['index.html', 'Overview'], ['messages.html', 'Messages'], ['message.html', 'One message'], ['users.html', 'Users'],
     ['user.html', 'One user'], ['pages.html', 'Client pages'], ['page.html', 'One page'], ['page-code.html', 'New code'],
-    ['unlock.html', 'Code form (visitor)'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
+    ['unlock.html', 'Code form (visitor)'], ['content.html', 'Site content'], ['content-team.html', 'Team'],
+    ['content-published.html', 'After Publish'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
     ['first-password.html', 'First sign-in'], ['authenticator.html', 'Authenticator']]
     .map(([f, n]) => `<a href="${f}">${n}</a>`).join(' · ') +
   ' · <a href="../index.html">Back to the site</a></div>'

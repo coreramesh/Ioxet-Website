@@ -103,6 +103,34 @@ const MIGRATIONS = [
      agent TEXT NOT NULL DEFAULT ''
    );
    CREATE INDEX page_code_uses_code ON page_code_uses(code_id, at);`,
+
+  // 3: site content. One draft of content/site.json, the live version it was made from,
+  // team photos waiting to be published, and a record of each Publish.
+  `CREATE TABLE content_state (
+     id INTEGER PRIMARY KEY CHECK (id = 1),
+     base TEXT NOT NULL,
+     base_sha TEXT NOT NULL,
+     repo_photos TEXT NOT NULL DEFAULT '[]',
+     draft TEXT NOT NULL,
+     loaded_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+   );
+   CREATE TABLE content_photos (
+     name TEXT PRIMARY KEY,
+     type TEXT NOT NULL,
+     data BLOB NOT NULL,
+     created_at INTEGER NOT NULL,
+     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+   );
+   CREATE TABLE content_publishes (
+     id INTEGER PRIMARY KEY,
+     at INTEGER NOT NULL,
+     user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+     username TEXT NOT NULL DEFAULT '',
+     commit_sha TEXT NOT NULL,
+     summary TEXT NOT NULL DEFAULT ''
+   );`,
 ]
 
 export function openDb(file) {
