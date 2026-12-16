@@ -48,8 +48,6 @@ const oneErpModules = [
   ['spark', 'AI and insights', 'AI built into every module, according to oneerpx.com.'],
 ]
 
-// A ribbon of thin rings that turns slowly in 3D. Pure CSS, no script; each ring's place comes from its
-// position (nth-child) in styles.css, so no inline styles are needed under the strict CSP.
 const escT = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 // One link per number when the phone field holds several, split on commas, slashes or semicolons.
 export function telLinks(value, sep = ', ') {
@@ -57,13 +55,8 @@ export function telLinks(value, sep = ', ') {
     .map((n) => `<a href="tel:${escT(n.replace(/[^+\d]/g, ''))}">${escT(n)}</a>`).join(sep)
 }
 
-export function orbit(kind) {
-  return `<div class="orbit orbit-${kind}" aria-hidden="true"><div class="orbit-spin">${'<i></i>'.repeat(36)}</div></div>`
-}
-
 function mock() {
   return `<figure class="mock" aria-label="Illustration of an Amigaa chatbot answering a customer">
-  ${orbit('mock')}
   <div class="mock-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Amigaa · WhatsApp</b></div>
   <div class="msg me">Do you deliver to Pokhara? I need 50 units for my shop.</div>
   <div class="msg ai"><strong>Yes, we deliver to Pokhara.</strong> Can I take your name and number so our sales team can send you a quote for 50 units?</div>
@@ -99,7 +92,6 @@ function useCases({ F, maybe, has, PREVIEW }) {
 
 function cta({ L }) {
   return `<section class="cta">
-  ${orbit('cta')}
   <div class="wrap cta-in">
     <h2>See Amigaa on your own business</h2>
     <p>Tell us your website and the questions customers ask most. We'll show you an Amigaa chatbot trained on them.</p>
