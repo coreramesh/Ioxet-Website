@@ -92,7 +92,7 @@ ${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET La
 <link rel="stylesheet" href="${A(css)}">${page.script ? `\n<script src="${A(js)}" defer></script>` : ''}
 </head>
 <body>
-${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts still needed before this goes live.</div>` : ''}
+${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts still needed before this goes live. <a href="${A('admin-preview/login.html')}">See the new admin</a></div>` : ''}
 <header class="top">
   <div class="wrap top-in">
     <a class="brand" href="${L('')}"><img src="${A('img/ioxet-labs.svg')}" alt="IOXET Labs home" width="199" height="36"></a>

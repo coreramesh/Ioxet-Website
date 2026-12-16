@@ -7,6 +7,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "build:preview": "PREVIEW=1 node scripts/build.mjs"
+    "build:preview": "PREVIEW=1 node scripts/build.mjs && node --disable-warning=ExperimentalWarning backend/scripts/snapshot.mjs dist-preview/admin-preview"
   }
 }

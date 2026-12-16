@@ -1,0 +1,9 @@
+# /etc/systemd/system/ioxet-admin-restart.service
+# Started by ioxet-admin-restart.path after a deploy. Restarts only the IOXET admin.
+
+[Unit]
+Description=Restart the IOXET admin after a deploy
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart ioxet-admin.service

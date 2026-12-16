@@ -6,3 +6,7 @@ node_modules/
 *.log
 .env
 .env.*
+
+# Admin databases made while testing
+backend/*.db
+backend/*.db-*

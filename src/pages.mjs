@@ -338,30 +338,50 @@ const services = {
 ${cta(c)}`,
 }
 
+// Contact form. A plain HTML form with no scripts: it posts to /api/contact, which nginx passes to the
+// admin backend (backend/). The backend answers with a redirect to one of the three pages below.
+const TOPICS = ['Amigaa demo', 'OneERP demo', 'Pricing', 'Partnership', 'Something else']
+const REPLY_BY = ['Email', 'Phone call', 'WhatsApp', 'Video call']
+
 const contact = {
   path: 'contact/',
   title: 'Contact IOXET Labs | Book an Amigaa demo',
   description: 'Book a demo of Amigaa or OneERP, or get in touch with IOXET Labs in Lalitpur, Nepal.',
-  body: ({ F, need, maybe, esc, has }) => {
-    const mail = has(F.email)
-      ? `mailto:${esc(F.email)}?subject=${encodeURIComponent('Amigaa demo request')}`
-      : '#demo'
+  body: ({ F, need, maybe, esc, has, L, PREVIEW }) => {
+    const opts = (list, sel) => list.map((v) => `<option${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('')
+    // The preview can't reach the backend, so its form only shows the thanks page.
+    const action = PREVIEW ? L('contact/thanks/') : '/api/contact'
+    const method = PREVIEW ? 'get' : 'post'
     return `<section class="hero hero-sm">
   <div class="wrap">
     <div class="hero-copy narrow">
       <p class="kicker">Contact</p>
       <h1>Talk to us</h1>
-      <p class="lead">Questions about Amigaa or OneERP, or ready to see a demo?</p>
+      <p class="lead">Questions about Amigaa or OneERP, or ready to see a demo? Send us a message and we'll get back to you.</p>
     </div>
   </div>
 </section>
 <section class="sec">
   <div class="wrap split-in">
-    <article class="plan plan-main" id="demo">
-      <h2>Book a demo</h2>
-      <p>Email us with your company name, what your team does, your website, and the questions your customers ask most. We'll set up a time that suits you.</p>
-      <a class="btn" href="${mail}">Email to book a demo</a>
-    </article>
+    <form class="plan plan-main contact-form" id="demo" method="${method}" action="${action}">
+      <h2>Book a demo or ask a question</h2>
+      <div class="fld-row">
+        <div class="fld"><label for="cf-name">Your name</label><input id="cf-name" name="name" type="text" autocomplete="name" required minlength="2" maxlength="100"></div>
+        <div class="fld"><label for="cf-email">Work email</label><input id="cf-email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
+      </div>
+      <div class="fld-row">
+        <div class="fld"><label for="cf-company">Company <span class="opt">optional</span></label><input id="cf-company" name="company" type="text" autocomplete="organization" maxlength="150"></div>
+        <div class="fld"><label for="cf-phone">Phone <span class="opt">optional</span></label><input id="cf-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>
+      </div>
+      <div class="fld-row">
+        <div class="fld"><label for="cf-topic">About</label><select id="cf-topic" name="topic">${opts(TOPICS, 'Amigaa demo')}</select></div>
+        <div class="fld"><label for="cf-reply">Best way to reach you</label><select id="cf-reply" name="reply_by">${opts(REPLY_BY, 'Email')}</select></div>
+      </div>
+      <div class="fld"><label for="cf-msg">Message</label><textarea id="cf-msg" name="message" rows="5" required minlength="5" maxlength="5000" placeholder="What does your team do, and what would you like Amigaa or OneERP to help with?"></textarea></div>
+      <div class="hp" aria-hidden="true"><label for="cf-site">Leave this empty</label><input id="cf-site" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <button class="btn" type="submit">Send message</button>
+      <p class="small-print">We use your details only to reply to you.${has(F.email) ? ` You can also email <a href="mailto:${esc(F.email)}">${esc(F.email)}</a>.` : ''}</p>
+    </form>
     <dl class="facts">
       <div><dt>Email</dt><dd>${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : need(F.email, 'Contact email')}</dd></div>
       ${maybe(F.phone, 'Phone number', (v) => `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>`).replace(/^(.+)$/s, '<div><dt>Phone</dt><dd>$1</dd></div>')}
@@ -373,6 +393,27 @@ const contact = {
 </section>`
   },
 }
+
+// Where the contact form sends people. Not listed in the sitemap.
+const formResult = (slug, kicker, heading, lead) => ({
+  path: `contact/${slug}/`,
+  noindex: true,
+  title: `${heading} | IOXET Labs`,
+  description: lead,
+  body: ({ L, F, has, esc }) => `<section class="hero hero-sm">
+  <div class="wrap"><div class="hero-copy narrow">
+    <p class="kicker">${kicker}</p>
+    <h1>${heading}</h1>
+    <p class="lead">${lead}</p>
+    <div class="actions">${slug === 'thanks'
+      ? `<a class="btn" href="${L('')}">Back to the home page</a><a class="btn btn-ghost" href="${L('amigaa/')}">Read about Amigaa</a>`
+      : `<a class="btn" href="${L('contact/#demo')}">Back to the form</a>${has(F.email) ? `<a class="btn btn-ghost" href="mailto:${esc(F.email)}">Email ${esc(F.email)}</a>` : ''}`}</div>
+  </div></div>
+</section>`,
+})
+const contactThanks = formResult('thanks', 'Message sent', 'Thanks, we have your message', 'Someone from our team will get back to you, usually within one working day.')
+const contactProblem = formResult('problem', 'Not sent', 'Your message didn\u2019t go through', 'Something in the form was missing or looked wrong. Go back, check your name, email and message, and send it again.')
+const contactBusy = formResult('busy', 'Not sent', 'We couldn\u2019t take your message just now', 'Please try again in a little while, or email us instead.')
 
 // Savings calculator. Every figure comes from the visitor's own inputs; the defaults are
 // only starting values they can change. The Amigaa price is a fact (amigaaMonthlyPrice).
@@ -458,4 +499,4 @@ const notFound = {
 </section>`,
 }
 
-export const pages = [home, amigaa, oneerp, roi, about, services, contact, notFound]
+export const pages = [home, amigaa, oneerp, roi, about, services, contact, contactThanks, contactProblem, contactBusy, notFound]

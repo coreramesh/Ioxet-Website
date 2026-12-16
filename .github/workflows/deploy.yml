@@ -63,6 +63,10 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Test the admin backend
+        working-directory: backend
+        run: npm test
+
       - name: Build
         env:
           BASE_PATH: ${{ inputs.base_path || '/' }}
@@ -146,6 +150,20 @@ jobs:
         run: |
           # --delete only removes old files inside the deploy folder itself.
           rsync -rlvz --delete --omit-dir-times -e "$SSH_CMD" dist/ "$SSH_USER@$SSH_HOST:$TARGET/"
+
+      - name: Upload admin backend
+        run: |
+          # Only once the admin is set up on the server (BACKEND.md): the deploy user owns
+          # /opt/ioxet-admin/app. Until then this step is skipped and the site deploys as before.
+          if $SSH_CMD "$SSH_USER@$SSH_HOST" 'test -d /opt/ioxet-admin/app -a -w /opt/ioxet-admin/app'; then
+            rsync -rlvz --delete --omit-dir-times --chmod=D755,F644 \
+              --exclude test/ --exclude node_modules/ --exclude .deployed \
+              -e "$SSH_CMD" backend/ "$SSH_USER@$SSH_HOST:/opt/ioxet-admin/app/"
+            # Writing this file makes systemd restart the admin (deploy/ioxet-admin-restart.path).
+            $SSH_CMD "$SSH_USER@$SSH_HOST" 'date -u > /opt/ioxet-admin/app/.deployed'
+          else
+            echo "Admin not set up on the server yet (/opt/ioxet-admin/app missing): skipped."
+          fi
 
       - name: Clean up key
         if: always()

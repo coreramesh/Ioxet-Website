@@ -1,0 +1,14 @@
+{
+  "name": "ioxet-admin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Admin and form backend for www.ioxet.com. No npm dependencies: Node's built-in http, crypto and sqlite.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.mjs",
+    "create-admin": "node --disable-warning=ExperimentalWarning scripts/create-admin.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs",
+    "preview": "node --disable-warning=ExperimentalWarning scripts/snapshot.mjs"
+  }
+}

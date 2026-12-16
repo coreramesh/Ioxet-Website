@@ -215,7 +215,20 @@ mark.ph { background: var(--amber-l); color: #6b4300; border: 1.5px dashed #e0a4
 .fld { margin-bottom: 16px; }
 .fld label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
 .fld input { width: 100%; min-height: 46px; padding: 0 14px; border: 1.5px solid #c9d5e3; border-radius: 10px; font: inherit; color: var(--ink); background: #fff; }
-.fld input:focus { outline: 3px solid var(--blue-l); border-color: var(--blue); }
+.fld input:focus, .fld select:focus, .fld textarea:focus { outline: 3px solid var(--blue-l); border-color: var(--blue); }
+.fld select, .fld textarea { width: 100%; border: 1.5px solid #c9d5e3; border-radius: 10px; font: inherit; color: var(--ink); background: #fff; }
+.fld select { min-height: 46px; padding: 0 12px; }
+.fld textarea { padding: 12px 14px; min-height: 130px; resize: vertical; line-height: 1.5; }
+.fld .opt { font-weight: 400; color: var(--muted); font-size: 13.5px; margin-left: 4px; }
+
+/* Contact form */
+.contact-form { align-items: stretch; }
+.contact-form h2 { margin-bottom: 18px; }
+.contact-form .btn { align-self: flex-start; }
+.fld-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.small-print { color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+@media (max-width: 640px) { .fld-row { grid-template-columns: 1fr; } }
 .fld small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 6px; }
 .chk { display: flex; gap: 10px; align-items: center; margin: 4px 0 16px; font-size: 15px; }
 .chk input { width: 20px; height: 20px; accent-color: var(--blue); }

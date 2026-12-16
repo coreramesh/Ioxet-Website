@@ -1,0 +1,13 @@
+# /etc/systemd/system/ioxet-admin-restart.path
+# The GitHub deploy copies new admin code to /opt/ioxet-admin/app and then touches .deployed.
+# This watches that file and restarts the admin, so the deploy user never needs sudo.
+
+[Unit]
+Description=Restart the IOXET admin after a deploy
+
+[Path]
+PathChanged=/opt/ioxet-admin/app/.deployed
+Unit=ioxet-admin-restart.service
+
+[Install]
+WantedBy=multi-user.target
