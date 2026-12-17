@@ -72,14 +72,25 @@ const steps = [
 // The Amigaa logo, as on amigaa.com, recoloured for these light pages (src/img/amigaa.svg).
 const amigaaLogo = (A, h = 56) => `<img class="prod-logo" src="${A('img/amigaa.svg')}" alt="Amigaa" width="${Math.round(h * 969 / 296)}" height="${h}">`
 
+// OneERP wording follows oneerpx.com (home and Pricing pages, read 17 Dec 2026).
 const oneErpModules = [
-  ['coin', 'Accounting', 'Billing, expense tracking and a real-time view of your finances.'],
-  ['box', 'Supply chain', 'Purchasing, inventory and shipments in one flow.'],
-  ['people', 'HRMS', 'People, roles and HR records next to the rest of the business.'],
-  ['cart', 'E-commerce', 'Products, orders and stock for selling online.'],
-  ['ops', 'Operations', 'Day-to-day processes, with custom reports and dashboards.'],
-  ['spark', 'AI and insights', 'AI built into every module, according to oneerpx.com.'],
+  ['cart', 'E-commerce and storefront'],
+  ['coin', 'Accounting and tax'],
+  ['people', 'HRMS and payroll'],
+  ['building', 'Manufacturing and QC'],
+  ['box', 'Inventory and supply chain'],
+  ['shield', 'Roles and access'],
 ]
+
+const oneErpSteps = [
+  ['Create your workspace', 'Register your company, claim your workspace subdomain and start a 15-day free trial.'],
+  ['Set up your brand', 'A six-step setup wizard uploads your logo, picks your colours and starts your store pages from a template.'],
+  ['Set up modules and roles', 'Add your chart of accounts, catalogue, warehouses or HR departments, and give each team its permissions.'],
+  ['Run it in one place', 'Process orders, reconcile accounts, run payroll and work orders from one workspace, and add modules as you grow.'],
+]
+
+// The OneERP logo, as on oneerpx.com (src/img/oneerp.svg).
+const oneErpLogo = (A, h = 44) => `<img class="prod-logo" src="${A('img/oneerp.svg')}" alt="OneERP" width="${Math.round(h * 314 / 118)}" height="${h}">`
 
 function mock() {
   return `<figure class="mock" aria-label="Illustration of an Amigaa chatbot answering a customer">
@@ -179,10 +190,11 @@ ${useCases(c)}
 <section class="sec split" id="oneerp">
   <div class="wrap split-in">
     <div>
-      <p class="kicker">Also from IOXET</p>
-      <h2>OneERP runs the whole business in one place</h2>
-      <p class="lead">Accounting, supply chain, HR, e-commerce and operations in a single platform, with AI built into every module.</p>
-      <div class="actions"><a class="btn" href="${L('oneerp/')}">Explore OneERP</a>${ext(F.oneErpStartUrl, 'Start for free', 'btn btn-ghost')}</div>
+      <p class="prod-mark">${oneErpLogo(c.A)}<span>Also from IOXET Labs</span></p>
+      <h2>Run your entire business in one workspace</h2>
+      <p class="lead">Storefront, accounting, HRMS, manufacturing and inventory, under your own domain. Start with one module and add the rest as you grow.</p>
+      <div class="actions"><a class="btn" href="${L('oneerp/')}">Explore OneERP</a>${ext(F.oneErpStartUrl, 'Start free trial', 'btn btn-ghost')}</div>
+      <p class="fine">${maybe(F.oneErpTrial, 'Trial offer, e.g. "Free 15-day trial"')}</p>
     </div>
     <ul class="chips">${oneErpModules.map(([ic, h]) => `<li><span class="ic">${icon[ic]}</span>${h}</li>`).join('')}</ul>
   </div>
@@ -200,10 +212,10 @@ ${useCases(c)}
         <p class="fine"><a href="${L('roi-calculator/')}">Compare it with your staff costs</a></p>
       </article>
       <article class="plan">
-        <h3>OneERP</h3>
-        <p class="price">${maybe(F.oneErpPricing, 'OneERP price per user or per month', (v) => c.esc(v)) || 'Start for free'}</p>
-        <ul><li>Accounting, supply chain, HRMS, e-commerce, operations</li><li>${maybe(F.oneErpFreePlan, 'What the free start includes') || 'Free sign-up on oneerpx.com'}</li><li>Plans and prices on oneerpx.com</li></ul>
-        ${ext(F.oneErpStartUrl, 'Start for free', 'btn btn-ghost')}
+        <h3 class="plan-logo">${oneErpLogo(c.A, 40)}</h3>
+        <p class="price">Custom quote</p>
+        <ul>${maybe(F.oneErpPricing, 'How OneERP is priced', (v) => `<li>${c.esc(v)}</li>`)}${maybe(F.oneErpTrial, 'Trial offer', (v) => `<li>${c.esc(v)}</li>`)}<li>Pay only for the modules you turn on, or choose a fixed bundle</li><li>Onboarding, end-user training and help moving over from your old system</li></ul>
+        ${ext(F.oneErpStartUrl, 'Start free trial', 'btn btn-ghost')}
       </article>
     </div>
   </div>
@@ -438,8 +450,15 @@ const howItWorks = () => `<section class="sec">
     <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
   </div>
 </section>`
+const oneErpHow = () => `<section class="sec">
+  <div class="wrap">
+    <div class="head"><h2>How to get started</h2><p>From sign-up to running your business in four steps.</p></div>
+    <ol class="steps">${oneErpSteps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+  </div>
+</section>`
 const EXTRAS = {
   amigaa: { hero: mock, after: howItWorks, cta, logo: (A) => amigaaLogo(A, 64) },
+  oneerp: { after: oneErpHow, logo: (A) => oneErpLogo(A, 64) },
 }
 
 const offerCta = (o, { L, esc }) => `<section class="cta">

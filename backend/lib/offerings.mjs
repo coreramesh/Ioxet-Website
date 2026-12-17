@@ -81,24 +81,29 @@ function standard(c = {}) {
     },
     {
       id: 'oneerp', kind: 'product', status: 'live', name: 'OneERP', slug: 'oneerp',
-      oneLiner: 'One platform for manufacturing, CRM, supply chain and finance. Start small with the modules you need and add more as you grow.',
-      details: 'Accounting, supply chain, HR, e-commerce and operations in a single platform, with AI built into every module. Each module works alone and shares its data with the rest.',
+      // Wording follows oneerpx.com (home and Pricing pages, read 17 Dec 2026).
+      oneLiner: "Run your entire business in one workspace. Storefront, accounting, HRMS, manufacturing and inventory, under your own domain.",
+      details: "OneERP is a modular ERP and online store platform. Start with the module you need now and turn on the others as your business grows. Every module shares your workspace, users and data, so storefront orders, stock, payroll and work orders stay connected to your accounting ledger.\n\nIt comes ready for Nepal: eSewa and Khalti payments, Nepal Can Move (NCM) courier dispatch, and VAT, TDS and IRD CBMS in the accounts.",
       externalUrl: c.oneErpUrl || null, signupUrl: c.oneErpStartUrl || null, signinUrl: c.oneErpLoginUrl || null,
-      audience: null,
+      audience: "Retailers, wholesalers and D2C brands, factories and workshops, and growing service firms with several departments.",
       features: [
-        'Accounting: Billing, expense tracking and a real-time view of your finances.',
-        'Supply chain: Purchasing, inventory and shipments in one flow.',
-        'HRMS: People, roles and HR records next to the rest of the business.',
-        'E-commerce: Products, orders and stock for selling online.',
-        'Operations: Day-to-day processes, with custom reports and dashboards.',
-        'AI and insights: AI built into every module, according to oneerpx.com.',
+        "E-commerce and storefront: Launch a branded online store on your own subdomain. Build pages with templates and drag-and-drop sections, run promotions, take local payments and dispatch orders by courier.",
+        "Accounting and tax: Double-entry accounting for daily operations, with VAT sales and purchase books, VAT returns, a TDS register and IRD CBMS.",
+        "HRMS, payroll and recruitment: Manage the whole employee lifecycle, from a hiring request to final settlement.",
+        "Manufacturing and quality control: Plan bills of materials, run visual shop-floor workflows and set quality checks on work orders.",
+        "Inventory and supply chain: Keep stock, batches, warehouses and supply chain records accurate across every module.",
+        "Roles and access: Decide who can view, create, edit or approve records in each module, with one login across all your workspaces.",
       ],
-      benefits: [],
+      benefits: [
+        "Trading and e-commerce: An online store, stock in many variants, NCM dispatch and sales that flow straight into VAT-ready accounts.",
+        "Manufacturing: Bills of materials, shop-floor workflows, quality checks on work orders, and attendance and payroll for your workforce.",
+        "Service and multi-department teams: Hiring, attendance, leave, payroll, invoicing, vendor bills, bank reconciliation and tax in one workspace.",
+      ],
       dataStorage: null,
-      trial: null,
-      attributes: [attr('Price', c.oneErpPricing), attr('Free start', c.oneErpFreePlan)].filter(Boolean),
-      seoTitle: 'OneERP: all-in-one ERP | IOXET Labs',
-      seoDescription: 'OneERP brings accounting, supply chain, HRMS, e-commerce and operations into one platform, with AI in every module.',
+      trial: c.oneErpTrial || null,
+      attributes: [attr('Price', c.oneErpPricing), attr('Free start', c.oneErpFreePlan), attr('Payments and delivery', 'eSewa, Khalti, cash on delivery, bank transfer and Nepal Can Move (NCM)'), attr('Tax', 'Nepal VAT, TDS and IRD CBMS'), attr('Your domain', 'Your own workspace subdomain, or a custom domain'), attr('Planned', 'A CRM pipeline and a retail point of sale')].filter(Boolean),
+      seoTitle: "OneERP: modular ERP and online store | IOXET Labs",
+      seoDescription: "Run your business in one workspace: online store, accounting with Nepal VAT and TDS, HRMS and payroll, manufacturing and inventory. Free 15-day trial.",
     },
     {
       id: 'setup-and-training', kind: 'service', status: 'live', name: 'Setup and training', slug: 'setup-and-training',
@@ -149,6 +154,7 @@ export function productFacts(c) {
     oneErpLoginUrl: o?.signinUrl ?? null,
     oneErpPricing: attrOf(o, 'Price'),
     oneErpFreePlan: attrOf(o, 'Free start'),
+    oneErpTrial: o?.trial ?? null,
   }
 }
 

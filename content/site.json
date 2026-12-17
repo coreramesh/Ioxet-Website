@@ -14,8 +14,9 @@
   "oneErpUrl": "https://www.oneerpx.com",
   "oneErpStartUrl": "https://oneerpx.com/register",
   "oneErpLoginUrl": "https://oneerpx.com/login",
-  "oneErpPricing": null,
+  "oneErpPricing": "Custom quote, based on the modules you use and your team size",
   "oneErpFreePlan": null,
+  "oneErpTrial": "Free 15-day trial. No credit card needed, and nothing is billed when it ends.",
   "useCases": [
     {
       "product": "Amigaa",
@@ -269,26 +270,51 @@
       "status": "live",
       "name": "OneERP",
       "slug": "oneerp",
-      "oneLiner": "One platform for manufacturing, CRM, supply chain and finance. Start small with the modules you need and add more as you grow.",
-      "details": "Accounting, supply chain, HR, e-commerce and operations in a single platform, with AI built into every module. Each module works alone and shares its data with the rest.",
+      "oneLiner": "Run your entire business in one workspace. Storefront, accounting, HRMS, manufacturing and inventory, under your own domain.",
+      "details": "OneERP is a modular ERP and online store platform. Start with the module you need now and turn on the others as your business grows. Every module shares your workspace, users and data, so storefront orders, stock, payroll and work orders stay connected to your accounting ledger.\n\nIt comes ready for Nepal: eSewa and Khalti payments, Nepal Can Move (NCM) courier dispatch, and VAT, TDS and IRD CBMS in the accounts.",
       "externalUrl": "https://www.oneerpx.com",
       "signupUrl": "https://oneerpx.com/register",
       "signinUrl": "https://oneerpx.com/login",
-      "audience": null,
+      "audience": "Retailers, wholesalers and D2C brands, factories and workshops, and growing service firms with several departments.",
       "features": [
-        "Accounting: Billing, expense tracking and a real-time view of your finances.",
-        "Supply chain: Purchasing, inventory and shipments in one flow.",
-        "HRMS: People, roles and HR records next to the rest of the business.",
-        "E-commerce: Products, orders and stock for selling online.",
-        "Operations: Day-to-day processes, with custom reports and dashboards.",
-        "AI and insights: AI built into every module, according to oneerpx.com."
+        "E-commerce and storefront: Launch a branded online store on your own subdomain. Build pages with templates and drag-and-drop sections, run promotions, take local payments and dispatch orders by courier.",
+        "Accounting and tax: Double-entry accounting for daily operations, with VAT sales and purchase books, VAT returns, a TDS register and IRD CBMS.",
+        "HRMS, payroll and recruitment: Manage the whole employee lifecycle, from a hiring request to final settlement.",
+        "Manufacturing and quality control: Plan bills of materials, run visual shop-floor workflows and set quality checks on work orders.",
+        "Inventory and supply chain: Keep stock, batches, warehouses and supply chain records accurate across every module.",
+        "Roles and access: Decide who can view, create, edit or approve records in each module, with one login across all your workspaces."
       ],
-      "benefits": [],
+      "benefits": [
+        "Trading and e-commerce: An online store, stock in many variants, NCM dispatch and sales that flow straight into VAT-ready accounts.",
+        "Manufacturing: Bills of materials, shop-floor workflows, quality checks on work orders, and attendance and payroll for your workforce.",
+        "Service and multi-department teams: Hiring, attendance, leave, payroll, invoicing, vendor bills, bank reconciliation and tax in one workspace."
+      ],
       "dataStorage": null,
-      "trial": null,
-      "attributes": [],
-      "seoTitle": "OneERP: all-in-one ERP | IOXET Labs",
-      "seoDescription": "OneERP brings accounting, supply chain, HRMS, e-commerce and operations into one platform, with AI in every module."
+      "trial": "Free 15-day trial. No credit card needed, and nothing is billed when it ends.",
+      "attributes": [
+        {
+          "label": "Price",
+          "value": "Custom quote, based on the modules you use and your team size"
+        },
+        {
+          "label": "Payments and delivery",
+          "value": "eSewa, Khalti, cash on delivery, bank transfer and Nepal Can Move (NCM)"
+        },
+        {
+          "label": "Tax",
+          "value": "Nepal VAT, TDS and IRD CBMS"
+        },
+        {
+          "label": "Your domain",
+          "value": "Your own workspace subdomain, or a custom domain"
+        },
+        {
+          "label": "Planned",
+          "value": "A CRM pipeline and a retail point of sale"
+        }
+      ],
+      "seoTitle": "OneERP: modular ERP and online store | IOXET Labs",
+      "seoDescription": "Run your business in one workspace: online store, accounting with Nepal VAT and TDS, HRMS and payroll, manufacturing and inventory. Free 15-day trial."
     },
     {
       "id": "setup-and-training",
@@ -321,29 +347,47 @@
       "status": "live",
       "name": "MeroERP",
       "slug": "meroerp",
-      "oneLiner": "Connect Every Link of Nepal's Supply Chain! Factory to Retailer. An SCMS solution for SME Distributors.",
-      "details": "meroerp gives Nepal's distributors, sales agents, and retailers a single platform to manage orders, visits, inventory, accounting, and analytics — from Kathmandu to every district.",
+      "oneLiner": "Connect every link of Nepal's supply chain, from factory to retailer. One platform for distributors, sales agents and retailers.",
+      "details": "MeroERP gives Nepal's distributors, sales agents and retailers a single platform to manage orders, visits, inventory, accounting and analytics, from Kathmandu to every district. Each role gets the right tools and its own view.\n\nSalespeople can also work from the MeroERP Android app.",
       "externalUrl": "https://www.meroerp.online",
       "signupUrl": "https://www.meroerp.online/auth/register",
       "signinUrl": "https://www.meroerp.online/auth/login",
-      "audience": "Distributors of any level!",
+      "audience": "Distributors of any size in Nepal, with their sales agents and retailers.",
       "features": [
-        "Order Management",
-        "Visit Management",
-        "Inventory Control",
-        "Integrated Accounting"
+        "Order management: Manage sales and purchase orders in real time, including retailer orders, order status and approvals.",
+        "Visit management: Schedule and track distributor and retailer visits, with daily schedules, visit reports and reschedule requests from the field.",
+        "Inventory control: Track master stock, distributor stock and items running short in real time, so you avoid shortages before Dashain and Tihar.",
+        "Integrated accounting: Create dues, record payments and manage credit and debit ledgers, with no separate accounting tool.",
+        "Targets and analytics: Set periodic, product and distributor targets, watch attainment live, and give admins, distributors and sales agents their own analytics.",
+        "Team tools: In-app chat across every role, support tickets, a notices board, a shared calendar, searchable document history and KYC approval for distributors and retailers."
       ],
       "benefits": [
-        "Built for Every Person in Your Chain",
-        "Built for Every Person in Your Chain",
-        "Built for Every Person in Your Chain",
-        "Built for Every Person in Your Chain"
+        "Admins: See the whole distribution network. Manage salespeople, distributors and retailers, assign territories, keep the product catalogue and set targets.",
+        "Sales agents: Scheduled visits, targets and orders, on the web or the Android app.",
+        "Retailers: Place orders and keep track of credit. Retailer accounts are free and never use a paid user slot."
       ],
       "dataStorage": null,
       "trial": null,
-      "attributes": [],
-      "seoTitle": null,
-      "seoDescription": null
+      "attributes": [
+        {
+          "label": "Price",
+          "value": "NPR 1,000 per user slot a month. Retailers are free."
+        },
+        {
+          "label": "Yearly billing",
+          "value": "20% off the total slot price"
+        },
+        {
+          "label": "Pay with",
+          "value": "eSewa, Khalti or bank transfer"
+        },
+        {
+          "label": "Mobile app",
+          "value": "Android app for salespeople (Android 8.0 or later)"
+        }
+      ],
+      "seoTitle": "MeroERP: supply chain and distribution software for Nepal | IOXET Labs",
+      "seoDescription": "Manage orders, field visits, stock, accounts and sales targets across your distributors, sales agents and retailers in one platform built for Nepal."
     },
     {
       "id": "d26c3f",
