@@ -90,3 +90,16 @@ export function locationCards(F) {
   </div>
 </section>`
 }
+
+// The home page's closing block: the main email, phone and office, each under a small label.
+export function quickContact(F) {
+  const email = forMain(F, { group: 'general', type: 'email' })[0] || contactsOf(F, { type: 'email' })[0]
+  const phone = forMain(F, { group: 'general', type: 'phone' })[0] || contactsOf(F, { type: 'phone' })[0]
+  const main = mainLocation(F) || (F.locations || [])[0]
+  const rows = [
+    phone ? ['Phone', link(phone)] : null,
+    email ? ['Email', link(email)] : null,
+    main ? ['Office', e(placeOf(main, true))] : null,
+  ].filter(Boolean)
+  return rows.length ? `<dl class="quick">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''
+}

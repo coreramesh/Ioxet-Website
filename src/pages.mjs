@@ -2,7 +2,7 @@
 // is IOXET's own earlier product copy, rewritten, and still needs a final read by the team.
 
 import { existsSync, readFileSync } from 'node:fs'
-import { contactAside, locationCards } from './contact-parts.mjs'
+import { contactAside, locationCards, quickContact, socialIcons } from './contact-parts.mjs'
 import { ICONS } from '../backend/lib/icons.mjs'
 import { teamGroups, stationPlace, linkPlatform } from '../backend/lib/team.mjs'
 import { LEGAL, legalOf, faqsOf, renderBody } from '../backend/lib/otherpages.mjs'
@@ -130,15 +130,14 @@ function useCases({ F, maybe, has, PREVIEW }) {
 </section>`
 }
 
-function cta({ L }) {
-  return `<section class="cta">
-  <div class="wrap cta-in">
-    <h2>See Amigaa on your own business</h2>
-    <p>Tell us your website and the questions customers ask most. We'll show you an Amigaa chatbot trained on them.</p>
-    <a class="btn btn-light" href="${L('contact/#demo')}">Book a demo</a>
-  </div>
-</section>`
-}
+// A small label above a section heading.
+const pill = (t) => `<p class="pill">${t}</p>`
+
+// The home page. Its layout follows the QDT AI landing page on Dribbble (shot 26272489) in a light
+// version, with IOXET's own products and words: a halftone band, numbered product cards with dot art,
+// a step picker, numbered capability cards, a channel strip and a closing contact block.
+const channels = ['Website', 'Facebook Messenger', 'WhatsApp', 'Instagram', 'Leads in your inbox', 'One dashboard']
+const stepIcons = ['ops', 'star', 'chat', 'people']
 
 const home = {
   path: '',
@@ -148,23 +147,44 @@ const home = {
   description:
     'IOXET Labs makes Amigaa, a no-code AI chatbot for your website, Messenger, WhatsApp and Instagram, and OneERP, an all-in-one ERP. Built in Lalitpur, Nepal.',
   body: (c) => {
-    const { L, F, maybe, need } = c
-    return `<section class="hero">
-  <div class="wrap hero-in">
-    <div class="hero-copy">
-      <p class="prod-mark">${amigaaLogo(c.A)}<span>by IOXET Labs</span></p>
-      <h1>An AI chatbot that answers your customers and captures leads.</h1>
+    const { L, F, maybe } = c
+    const products = menus.productsMega
+    return `<section class="hero hx">
+  <div class="hx-band">
+    <div class="wrap hx-band-in">
+      <p class="hx-tag">${c.esc(F.company)} builds AI and business software in ${c.esc(F.city)}.</p>
+      ${mock()}
+    </div>
+  </div>
+  <div class="wrap hx-copy">
+    <div>
+      <p class="prod-mark">${amigaaLogo(c.A, 44)}<span class="pill">by IOXET Labs</span></p>
+      <h1>An AI chatbot that <span class="hl">answers</span> your customers and captures leads.</h1>
+    </div>
+    <div class="hx-side">
       <p class="lead">Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.</p>
-      <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a><a class="btn btn-ghost" href="${L('#how')}">How it works</a></div>
+      <div class="actions"><a class="btn btn-go" href="${L('contact/#demo')}">Book a demo</a><a class="btn btn-ghost" href="${L('#how')}">How it works</a></div>
       <p class="fine">${maybe(F.amigaaTrial, 'Trial offer, e.g. "Free 15-day trial"')}</p>
     </div>
-    ${mock()}
   </div>
 </section>
 
-<section class="sec" id="for">
+<section class="sec" id="products">
   <div class="wrap">
-    <div class="head"><h2>Built for businesses, big or small</h2><p>Customers expect instant answers. Amigaa gives them one on every platform they use, and turns each conversation into a real opportunity.</p></div>
+    <div class="head head-c">${pill('Our products')}<h2>Software we build and run for growing businesses</h2></div>
+    <div class="prods">${products.map((p, i) => `<article class="prod-card">
+      <div class="prod-top"><span class="prod-no">/${String(i + 1).padStart(3, '0')}</span>${p.logo ? `<img src="${c.A(p.logo.src)}" alt="" width="${Math.round(26 * p.logo.ratio)}" height="26">` : ''}</div>
+      <div class="prod-art" aria-hidden="true"></div>
+      <h3><a href="${L(p.to)}">${c.esc(p.name)}</a></h3>
+      <p>${c.esc(p.line)}</p>
+      <span class="prod-more" aria-hidden="true">Learn more</span>
+    </article>`).join('')}</div>
+  </div>
+</section>
+
+<section class="sec sec-tint" id="for">
+  <div class="wrap">
+    <div class="head">${pill('Who it\u2019s for')}<h2>Built for businesses, big or small</h2><p>Customers expect instant answers. Amigaa gives them one on every platform they use, and turns each conversation into a real opportunity.</p></div>
     <div class="grid3">${cards([
       ['people', 'Sales', 'Every chat can become a lead, with the details your sales team needs to follow up.'],
       ['chat', 'Customer support', 'Common questions answered at any hour, from what you taught it, on the channel the customer chose.'],
@@ -173,18 +193,38 @@ const home = {
   </div>
 </section>
 
-<section class="sec sec-tint" id="how">
+<section class="sec" id="how">
   <div class="wrap">
-    <div class="head"><h2>How it works</h2><p>Four simple steps from idea to live chatbot. Build once, deploy everywhere, and never miss a lead.</p></div>
-    <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+    <div class="head head-row"><div>${pill('How it works')}<h2>From idea to a live chatbot in four steps</h2></div><a class="btn btn-ghost btn-go" href="${L('contact/#demo')}">Book a demo</a></div>
+    <div class="picker">
+      <div class="pick-list">
+        <p class="pick-label"><span>Pick a step</span><span class="pick-count">${steps.length} steps</span></p>
+        <ol>${steps.map(([h, p], i) => `<li class="pick"><span class="pick-ic">${icon[stepIcons[i]]}</span><div><h3>${h}</h3><p>${p}</p></div></li>`).join('')}</ol>
+      </div>
+      <div class="pick-stage">
+        <div class="pick-art" aria-hidden="true"></div>
+        <div class="pick-panel"><span class="pick-num">/ 04</span>${amigaaLogo(c.A, 22)}<b class="pick-title">Build once, deploy everywhere</b><p class="pick-text">Your chatbot answers on your website, Messenger, WhatsApp and Instagram, and every lead lands in your inbox and dashboard.</p></div>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="sec" id="can">
-  <div class="wrap">
-    <div class="head"><h2>What Amigaa can do</h2><p>Everything you need to run AI conversations with your customers.</p></div>
-    <div class="grid-caps">${cards(capabilities)}</div>
-    <p class="more"><a href="${L('amigaa/')}">More about Amigaa</a>${F.amigaaUrl ? ext(c.esc(F.amigaaUrl), 'Visit amigaa.com') : ''}</p>
+<section class="sec sec-tint" id="can">
+  <div class="wrap sols-in">
+    <div class="sols-intro">
+      ${pill('What Amigaa can do')}
+      <h2>Everything you need to run AI conversations with your customers</h2>
+      <p>No code, no servers and no separate setup for each platform. Teach it once and it answers everywhere.</p>
+      <div class="actions"><a class="btn btn-go" href="${L('amigaa/')}">More about Amigaa</a>${F.amigaaUrl ? ext(c.esc(F.amigaaUrl), 'Visit amigaa.com', 'btn btn-ghost') : ''}</div>
+    </div>
+    <div class="sols">${capabilities.map(([ic, h, p], i) => `<article class="sol"><span class="ic">${icon[ic]}</span><h3>${h}</h3><p>${p}</p><span class="sol-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span></article>`).join('')}</div>
+  </div>
+</section>
+
+<section class="strip" aria-label="Where Amigaa works">
+  <div class="strip-track">
+    <ul>${channels.map((ch) => `<li>${ch}</li>`).join('')}</ul>
+    <ul aria-hidden="true">${channels.map((ch) => `<li>${ch}</li>`).join('')}</ul>
   </div>
 </section>
 
@@ -193,10 +233,10 @@ ${useCases(c)}
 <section class="sec split" id="oneerp">
   <div class="wrap split-in">
     <div>
-      <p class="prod-mark">${oneErpLogo(c.A)}<span>Also from IOXET Labs</span></p>
+      <p class="prod-mark">${oneErpLogo(c.A)}<span class="pill">Also from IOXET Labs</span></p>
       <h2>Run your entire business in one workspace</h2>
       <p class="lead">Storefront, accounting, HRMS, manufacturing and inventory, under your own domain. Start with one module and add the rest as you grow.</p>
-      <div class="actions"><a class="btn" href="${L('oneerp/')}">Explore OneERP</a>${ext(F.oneErpStartUrl, 'Start free trial', 'btn btn-ghost')}</div>
+      <div class="actions"><a class="btn btn-go" href="${L('oneerp/')}">Explore OneERP</a>${ext(F.oneErpStartUrl, 'Start free trial', 'btn btn-ghost')}</div>
       <p class="fine">${maybe(F.oneErpTrial, 'Trial offer, e.g. "Free 15-day trial"')}</p>
     </div>
     <ul class="chips">${oneErpModules.map(([ic, h]) => `<li><span class="ic">${icon[ic]}</span>${h}</li>`).join('')}</ul>
@@ -205,13 +245,13 @@ ${useCases(c)}
 
 <section class="sec sec-tint" id="pricing">
   <div class="wrap">
-    <div class="head"><h2>Pricing</h2><p>Choose a plan that fits your team. Try Amigaa free before you pay.</p></div>
+    <div class="head head-c">${pill('Pricing')}<h2>Choose a plan that fits your team</h2><p>Try Amigaa free before you pay.</p></div>
     <div class="plans">
       <article class="plan plan-main">
         <h3 class="plan-logo">${amigaaLogo(c.A, 40)}</h3>
         <p class="price">${maybe(F.amigaaPricing, 'Amigaa price, e.g. "From NPR X per month"', (v) => c.esc(v)) || 'Plans for every size'}</p>
         <ul>${maybe(F.amigaaTrial, 'Trial offer', (v) => `<li>${c.esc(v)}</li>`)}<li>Pay yearly and get 2 months free</li><li>Enterprise: a custom plan for large organisations, with unlimited volume and priority support</li></ul>
-        <a class="btn" href="${L('contact/#demo')}">Book a demo</a>
+        <a class="btn btn-go" href="${L('contact/#demo')}">Book a demo</a>
         <p class="fine"><a href="${L('roi-calculator/')}">Compare it with your staff costs</a></p>
       </article>
       <article class="plan">
@@ -224,7 +264,22 @@ ${useCases(c)}
   </div>
 </section>
 
-${cta(c)}`
+<section class="sec reach">
+  <div class="wrap reach-in">
+    <div>
+      <h2>See Amigaa on your own business</h2>
+      <p class="lead">Tell us your website and the questions customers ask most. We'll show you an Amigaa chatbot trained on them.</p>
+      ${quickContact(F)}
+      <div class="actions"><a class="btn btn-go" href="${L('contact/#demo')}">Book a demo</a><a class="btn btn-ghost" href="${L('contact/')}">Contact us</a></div>
+    </div>
+    <div class="reach-glow" aria-hidden="true"></div>
+    <div class="reach-card">
+      <b>Quick contact</b>
+      <p>Usually a reply within one working day.</p>
+      ${socialIcons(F, 'socials socials-dark')}
+    </div>
+  </div>
+</section>`
   },
 }
 

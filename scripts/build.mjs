@@ -1,5 +1,6 @@
-// Static site build for www.ioxet.com. No runtime dependencies. The only JavaScript in the output is the
-// self-hosted savings calculator (src/roi.js), loaded on that one page.
+// Static site build for www.ioxet.com. No runtime dependencies. Two small self-hosted scripts: the
+// savings calculator (src/roi.js) on its one page, and the page motion (src/motion.js) on every page.
+// Every page reads in full without either.
 //   npm run build            production build into dist/ (fails if a required fact is missing)
 //   npm run build:preview    preview build into dist-preview/ (relative links, gaps shown as marked placeholders)
 import { mkdir, rm, writeFile, copyFile, readdir, readFile } from 'node:fs/promises'
@@ -77,7 +78,7 @@ const nav = [
   ['about/', 'About'],
 ]
 
-function layout(page, css, js) {
+function layout(page, css, js, motionJs) {
   const L = linker(page)
   const A = (f) => asset(page, f)
   const cur = (to) => (page.path === to ? ' aria-current="page"' : '')
@@ -113,7 +114,8 @@ ${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET La
 <link rel="icon" type="image/png" sizes="500x500" href="${A('img/favicon.png')}">
 <link rel="apple-touch-icon" href="${A('img/favicon.png')}">
 <link rel="preload" href="${A('fonts/plus-jakarta-sans-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${A(css)}">${page.script ? `\n<script src="${A(js)}" defer></script>` : ''}
+<link rel="stylesheet" href="${A(css)}">
+<script src="${A(motionJs)}"></script>${page.script ? `\n<script src="${A(js)}" defer></script>` : ''}
 </head>
 <body>
 ${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts still needed before this goes live. <a href="${A('admin-preview/index.html')}">See the new admin</a></div>` : ''}
@@ -134,7 +136,7 @@ ${page.body(ctx)}
 <footer class="foot">
   <div class="wrap foot-in">
     <div class="foot-brand">
-      <img src="${A('img/ioxet-labs-white.svg')}" alt="IOXET Labs" width="199" height="36">
+      <img src="${A('img/ioxet-labs.svg')}" alt="IOXET Labs" width="199" height="36">
       <p>${has(F.description) ? esc(F.description) : `${esc(F.company)} builds AI and business software in ${esc(F.city)}.`}</p>
     </div>
     <div>
@@ -153,7 +155,7 @@ ${page.body(ctx)}
       ${has(F.email) ? footerContact(F, L) : `<span>${need(F.email, 'Contact email')}</span>`}
     </div>
   </div>
-  <div class="wrap foot-base"><span>© ${new Date().getFullYear()} ${esc(F.company)}</span><nav class="foot-legal" aria-label="Legal">${footerLegal.map(([to, label]) => `<a href="${L(to)}"${page.path === to ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav></div>
+  <div class="wrap foot-base"><a class="to-top" href="#main">Back to the top</a><span>© ${new Date().getFullYear()} ${esc(F.company)}</span><nav class="foot-legal" aria-label="Legal">${footerLegal.map(([to, label]) => `<a href="${L(to)}"${page.path === to ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav></div>
 </footer>
 </body>
 </html>
@@ -183,9 +185,12 @@ await writeFile(join(out, cssName), css)
 const js = await readFile(join(root, 'src/roi.js'))
 const jsName = `roi.${createHash('sha256').update(js).digest('hex').slice(0, 10)}.js`
 await writeFile(join(out, jsName), js)
+const motion = await readFile(join(root, 'src/motion.js'))
+const motionName = `motion.${createHash('sha256').update(motion).digest('hex').slice(0, 10)}.js`
+await writeFile(join(out, motionName), motion)
 
 for (const page of pages) {
-  const html = layout(page, cssName, jsName)
+  const html = layout(page, cssName, jsName, motionName)
   const file = page.file ? join(out, page.file) : join(out, page.path, 'index.html')
   await mkdir(dirname(file), { recursive: true })
   await writeFile(file, html)
