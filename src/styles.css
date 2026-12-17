@@ -510,7 +510,11 @@ h1.prod-mark { line-height: 1; }
 .offer-links a:hover { text-decoration: underline; }
 
 /* Products mega menu: each product with its logo and one line, then a link to all products. */
-.main .dd-mega .dd-menu { left: -24px; width: min(820px, calc(100vw - 48px)); padding: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* The menu hangs from the header, lined up with its right edge, so it never runs off the screen. */
+.top-in { position: relative; }
+.main .dd-mega { position: static; }
+.main .dd-mega .dd-menu { left: auto; right: 0; top: calc(100% - 2px); width: min(820px, 100%); padding: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.main .dd-mega .dd-menu::before { top: -24px; height: 24px; }
 .main .dd-mega .dd-menu a.mega-item { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border-radius: 12px; border: 1px solid transparent; color: var(--ink); }
 .main .dd-mega .dd-menu a.mega-item:hover, .main .dd-mega .dd-menu a.mega-item[aria-current] { background: var(--bg); border-color: var(--line); }
 .mega-logo { display: block; height: 28px; width: auto; }
