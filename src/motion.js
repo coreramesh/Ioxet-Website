@@ -163,7 +163,7 @@
       }
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 })
     document.querySelectorAll('main h1, main h2, .cta h2').forEach((h) => { splitWords(h); io.observe(h) })
-    const groups = 'main .card, main .steps li, main .plan, main .team li, main .crew li, main .loc, main .faq-item, main .chips li, main .prod-card, main .sol, main .stats > div, main .lead, main .actions, main .head > p, main .prod-mark, main .mock, main .benefits li, main .facts > div, main .post-card, .foot-in > div, .foot-base'
+    const groups = 'main .card, main .steps li, main .plan, main .team li, main .crew li, main .loc, main .faq-item, main .chips li, main .prod-card, main .sol, main .stats > div, main .lead, main .actions, main .taglines li, main .head > p, main .prod-mark, main .mock, main .benefits li, main .facts > div, main .post-card, .foot-in > div, .foot-base'
     document.querySelectorAll(groups).forEach((el) => {
       const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0
       el.style.setProperty('--d', Math.min(sib, 8))

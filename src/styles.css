@@ -775,3 +775,8 @@ h3 { font-weight: 600; }
     .faq-item[open]::details-content { height: auto; }
   }
 }
+
+/* Amigaa page: two short lines under the headline (Ramesh's wording, Dec 17). */
+.taglines { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 8px; }
+.taglines li { display: flex; align-items: center; gap: 12px; font-size: clamp(1.05rem, 1.8vw, 1.25rem); font-weight: 500; letter-spacing: -0.015em; color: var(--ink); }
+.taglines li::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); rotate: 45deg; }

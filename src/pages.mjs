@@ -550,7 +550,7 @@ const amigaaCta = ({ L }) => `<section class="cta">
   </div>
 </section>`
 const EXTRAS = {
-  amigaa: { hero: amigaaStats, after: amigaaAfter, cta: amigaaCta, tagline: 'Turn it into chat, not a banner', logo: (A) => amigaaLogo(A, 56) },
+  amigaa: { hero: amigaaStats, after: amigaaAfter, cta: amigaaCta, tagline: 'The teammate who never misses a message.', taglines: ['Like a good salesperson, without the wait.', 'Answers like your team, on every channel.'], logo: (A) => amigaaLogo(A, 56) },
   oneerp: { after: oneErpHow, logo: (A) => oneErpLogo(A, 64) },
   meroerp: { logo: (A) => meroErpLogo(A, 64) },
 }
@@ -610,8 +610,9 @@ function offeringPage(o) {
       const { L, esc } = c
       const buttons = offerButtons(o, c)
       const copy = `<div class="hero-copy${x.hero ? '' : ' narrow'}">
-      ${x.tagline ? `<p class="prod-mark">${x.logo(c.A)}<span>by IOXET Labs</span></p>
-      <h1>${esc(x.tagline)}</h1>` : x.logo ? `<h1 class="prod-mark">${x.logo(c.A)}</h1>` : `<p class="kicker">${product ? 'Product' : 'Service'}</p>
+      ${x.tagline ? `<p class="prod-mark">${x.logo(c.A)}<span class="pill">by IOXET Labs</span></p>
+      <h1>${esc(x.tagline)}</h1>${x.taglines ? `
+      <ul class="taglines">${x.taglines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}` : x.logo ? `<h1 class="prod-mark">${x.logo(c.A)}</h1>` : `<p class="kicker">${product ? 'Product' : 'Service'}</p>
       <h1>${esc(o.name)}</h1>`}
       <p class="lead">${esc(o.oneLiner)}</p>
       <div class="actions">${buttons}</div>
