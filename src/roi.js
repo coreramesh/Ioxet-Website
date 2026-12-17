@@ -10,6 +10,27 @@
   const npr = (n) => 'NPR ' + Math.round(n).toLocaleString('en-US')
   document.querySelector('.calc-js').hidden = true
   const res = document.querySelector('.calc-res')
+  const out = document.querySelector('.calc-out')
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+  // The yearly difference rolls from its last value to the new one. The live region waits until
+  // the roll ends, so a screen reader hears only the final figure.
+  let shown = 0, roll = 0
+  function rollTo(n) {
+    const el = $('r-diff')
+    cancelAnimationFrame(roll)
+    if (still.matches || !res || res.hidden) { shown = n; el.textContent = npr(n); return }
+    const from = shown, t0 = performance.now(), ms = 450
+    out?.setAttribute('aria-busy', 'true')
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / ms)
+      shown = from + (n - from) * (1 - Math.pow(1 - p, 3))
+      el.textContent = npr(p < 1 ? shown : n)
+      if (p < 1) roll = requestAnimationFrame(step)
+      else { shown = n; out?.removeAttribute('aria-busy') }
+    }
+    roll = requestAnimationFrame(step)
+  }
 
   function update() {
     const staff = Math.floor(num('staff'))
@@ -31,11 +52,14 @@
     $('r-amigaa').textContent = hasPrice ? npr(amigaaYear) : 'Enter a plan price'
 
     if (!hasPrice) {
+      cancelAnimationFrame(roll)
+      out?.removeAttribute('aria-busy')
+      shown = 0
       $('r-diff').textContent = '-'
       $('r-note').textContent = 'Enter the Amigaa plan price to see the difference.'
     } else {
       const diff = staffYear - amigaaYear
-      $('r-diff').textContent = npr(Math.abs(diff))
+      rollTo(Math.abs(diff))
       $('r-note').textContent =
         diff > 0 ? `Less with Amigaa, about ${npr(diff / 12)} a month.`
         : diff < 0 ? `More with Amigaa, about ${npr(-diff / 12)} a month.`

@@ -39,7 +39,7 @@ function teamSections(F, PREVIEW, A) {
     return PREVIEW ? `<section class="sec"><div class="wrap"><div class="head"><h2>Leadership team</h2></div><p>Team members to show, with roles (or leave out)</p></div></section>` : ''
   }
   const lead = leaders.length ? `<section class="sec sec-lead"><div class="wrap"><div class="head"><h2>Leadership team</h2></div>
-    <ul class="team">${leaders.map((m) => `<li>${m.photo ? `<img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy">` : `<span class="team-ph" aria-hidden="true">${tesc(initials(m.name))}</span>`}<b>${tesc(m.name)}</b><span class="team-pos">${tesc(m.position)}</span>${place(m)}${m.bio ? `<p>${tesc(m.bio)}</p>` : ''}${profileIcons(m)}</li>`).join('')}</ul>
+    <ul class="team">${leaders.map((m) => `<li>${m.photo ? `<span class="team-photo"><img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy"></span>` : `<span class="team-ph" aria-hidden="true">${tesc(initials(m.name))}</span>`}<b>${tesc(m.name)}</b><span class="team-pos">${tesc(m.position)}</span>${place(m)}${m.bio ? `<p>${tesc(m.bio)}</p>` : ''}${profileIcons(m)}</li>`).join('')}</ul>
   </div></section>` : ''
   const crew = general.length ? `<section class="sec sec-crew"><div class="wrap"><div class="head"><h2>Our team</h2></div>
     <ul class="crew">${general.map((m) => `<li><b>${tesc(m.name)}</b><span class="team-pos">${tesc(m.position)}</span>${place(m)}</li>`).join('')}</ul>
@@ -156,6 +156,28 @@ const pill = (t) => `<p class="pill">${t}</p>`
 // a step picker, numbered capability cards, a channel strip and a closing contact block.
 const channels = ['Website', 'Facebook Messenger', 'WhatsApp', 'Instagram', 'Leads in your inbox', 'One dashboard']
 const stepIcons = ['ops', 'star', 'chat', 'people']
+const oneErpStepIcons = ['rocket', 'star', 'grid', 'chart']
+
+// The "How it works" step picker from the home page, for a product page. The panel starts on the
+// first step; motion.js steps through the rest.
+const stepPicker = (list, icons, logo) => `<div class="picker">
+      <div class="pick-list">
+        <p class="pick-label"><span>Pick a step</span><span class="pick-count">${list.length} steps</span></p>
+        <ol>${list.map(([h, p], i) => `<li class="pick"><span class="pick-ic">${icon[icons[i]] || ''}</span><div><h3>${h}</h3><p>${p}</p></div></li>`).join('')}</ol>
+      </div>
+      <div class="pick-stage">
+        <div class="pick-art" aria-hidden="true"></div>
+        <div class="pick-panel"><span class="pick-num">/ 01</span>${logo}<b class="pick-title">${list[0][0]}</b><p class="pick-text">${list[0][1]}</p></div>
+      </div>
+    </div>`
+
+// A strip of words that scrolls sideways, as under "What Amigaa can do" on the home page.
+const wordStrip = (label, words) => words.length ? `<section class="strip" aria-label="${label}">
+  <div class="strip-track">
+    <ul>${words.map((w) => `<li>${w}</li>`).join('')}</ul>
+    <ul aria-hidden="true">${words.map((w) => `<li>${w}</li>`).join('')}</ul>
+  </div>
+</section>` : ''
 
 const home = {
   path: '',
@@ -533,10 +555,10 @@ const howItWorks = () => `<section class="sec">
     <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
   </div>
 </section>`
-const oneErpHow = () => `<section class="sec">
+const oneErpHow = (c) => `<section class="sec">
   <div class="wrap">
     <div class="head"><h2>How to get started</h2><p>From sign-up to running your business in four steps.</p></div>
-    <ol class="steps">${oneErpSteps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+    ${stepPicker(oneErpSteps, oneErpStepIcons, oneErpLogo(c.A, 26))}
   </div>
 </section>`
 // The Amigaa page follows the amigaa.com home page (read 17 Dec 2026): its headline, its three
@@ -555,10 +577,10 @@ const amigaaLeads = [
   ['bolt', 'Straight to your inbox', 'Every new lead is emailed to you, so your team can follow up while the interest is still fresh.'],
   ['chart', 'Every lead in one place', "Review the details of every lead from every channel in one dashboard, and set your teammate's icon and theme from the same place."],
 ]
-const amigaaAfter = () => `<section class="sec">
+const amigaaAfter = (c) => `<section class="sec">
   <div class="wrap">
     <div class="head"><h2>How it works</h2><p>Whether you're a small shop or a growing company, you can build an AI teammate, brand it and put it in front of customers on every channel, without writing a line of code.</p></div>
-    <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+    ${stepPicker(steps, stepIcons, amigaaLogo(c.A, 22))}
   </div>
 </section>
 <section class="sec sec-tint">
@@ -575,8 +597,8 @@ const amigaaCta = ({ L }) => `<section class="cta">
   </div>
 </section>`
 const EXTRAS = {
-  amigaa: { hero: amigaaStats, after: amigaaAfter, cta: amigaaCta, tagline: 'The teammate who never misses a message.', taglines: ['Like a good salesperson, without the wait.', 'Answers like your team, on every channel.'], logo: (A) => amigaaLogo(A, 56) },
-  oneerp: { after: oneErpHow, logo: (A) => oneErpLogo(A, 64) },
+  amigaa: { strip: channels, hero: amigaaStats, after: amigaaAfter, cta: amigaaCta, tagline: 'The teammate who never misses a message.', taglines: ['Like a good salesperson, without the wait.', 'Answers like your team, on every channel.'], logo: (A) => amigaaLogo(A, 56) },
+  oneerp: { strip: oneErpModules.map(([, h]) => h), after: oneErpHow, logo: (A) => oneErpLogo(A, 64) },
   meroerp: { logo: (A) => meroErpLogo(A, 64) },
 }
 
@@ -675,7 +697,8 @@ function offeringPage(o) {
 </section>
 ${overview}
 ${features}
-${x.after ? x.after() : ''}
+${product ? wordStrip(`What ${esc(o.name)} covers`, x.strip || (o.features || []).map((l) => splitLine(l)[0]).filter(Boolean).map(esc)) : ''}
+${x.after ? x.after(c) : ''}
 ${benefits}
 ${details}
 ${product ? useCases(c, o.name) : ''}
@@ -708,7 +731,7 @@ const offerList = (kind, list) => ({
   </div></div>
 </section>
 <section class="sec"><div class="wrap">
-  ${list.length ? `<div class="grid3 offers">${list.map((o) => `<article class="card offer"><h2><a href="${L(pathOf(o))}">${esc(o.name)}</a></h2><p>${esc(o.oneLiner)}</p>${kind === 'product' ? offerLinks(o, { esc }) : ''}<p class="more"><a href="${L(pathOf(o))}" aria-hidden="true" tabindex="-1">More about ${esc(o.name)}</a></p></article>`).join('')}</div>`
+  ${list.length ? `<div class="grid3 offers">${list.map((o) => `<article class="card offer"><div class="prod-art" aria-hidden="true"></div><h2><a href="${L(pathOf(o))}">${esc(o.name)}</a></h2><p>${esc(o.oneLiner)}</p>${kind === 'product' ? offerLinks(o, { esc }) : ''}<p class="more"><a href="${L(pathOf(o))}" aria-hidden="true" tabindex="-1">More about ${esc(o.name)}</a></p></article>`).join('')}</div>`
     : `<p class="lead">Nothing is listed here right now. <a href="${L('contact/')}">Ask us</a> what we can do for you.</p>`}
 </div></section>`,
 })

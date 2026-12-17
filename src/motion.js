@@ -118,6 +118,54 @@
     }
   }
 
+  // A figure such as "13+" or "24/7" counts up from zero to its number, keeping the text around it.
+  // Years and words stay as they are. The full figure is in the page from the start.
+  function countUp(el) {
+    const full = el.textContent
+    const m = full.match(/^(\D*)(\d[\d,]*)(.*)$/s)
+    if (!m) return null
+    const end = parseInt(m[2].replace(/,/g, ''), 10)
+    if (!end || (end >= 1900 && end <= 2100)) return null
+    const comma = m[2].includes(',')
+    const fmt = (n) => m[1] + (comma ? n.toLocaleString('en-US') : String(n)) + m[3]
+    el.setAttribute('aria-label', full)
+    el.textContent = fmt(0)
+    return () => {
+      const t0 = performance.now(), ms = 1200
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / ms)
+        el.textContent = p < 1 ? fmt(Math.round(end * (1 - Math.pow(1 - p, 3)))) : full
+        if (p < 1) requestAnimationFrame(step)
+        else el.removeAttribute('aria-label')
+      }
+      requestAnimationFrame(step)
+    }
+  }
+
+  // The chat illustration plays one message at a time: the customer asks, Amigaa types, answers,
+  // and the lead, the quote and the hand-over tick in.
+  function playChat(mock) {
+    const me = mock.querySelector('.msg.me'), ai = mock.querySelector('.msg.ai')
+    const rows = [...mock.querySelectorAll('.row')]
+    if (!me || !ai) return
+    const typing = document.createElement('div')
+    typing.className = 'msg typing'
+    typing.setAttribute('aria-hidden', 'true')
+    typing.innerHTML = '<i></i><i></i><i></i>'
+    ai.before(typing)
+    mock.classList.add('seq')
+    const at = (ms, fn) => setTimeout(fn, ms)
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      io.disconnect()
+      at(200, () => me.classList.add('on'))
+      at(900, () => typing.classList.add('on'))
+      at(2300, () => { typing.remove(); ai.classList.add('on') })
+      rows.forEach((r, i) => at(3100 + i * 550, () => r.classList.add('on')))
+    }, { threshold: 0.3 })
+    io.observe(mock)
+  }
+
   // Headings fill in word by word, from light grey to ink, as they come into view.
   function splitWords(el) {
     if (el.querySelector('img, svg, a, br, .ph') || el.dataset.split) return
@@ -163,7 +211,7 @@
       }
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 })
     document.querySelectorAll('main h1, main h2, .cta h2').forEach((h) => { splitWords(h); io.observe(h) })
-    const groups = 'main .card, main .steps li, main .plan, main .team li, main .crew li, main .loc, main .faq-item, main .chips li, main .prod-card, main .sol, main .stats > div, main .lead, main .actions, main .taglines li, main .case, main .head > p, main .prod-mark, main .mock, main .benefits li, main .facts > div, main .post-card, .foot-in > div, .foot-base'
+    const groups = 'main .card, main .steps li, main .plan, main .team li, main .crew li, main .loc, main .faq-item, main .chips li, main .prod-card, main .sol, main .stats > div, main .lead, main .actions, main .taglines li, main .case, main .head > p, main .prod-mark, main .mock, main .benefits li, main .facts > div, main .post-card, main .glance-chips li, .foot-in > div, .foot-base'
     document.querySelectorAll(groups).forEach((el) => {
       const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0
       el.style.setProperty('--d', Math.min(sib, 8))
@@ -173,6 +221,19 @@
 
     // Halftone behind the top of every page.
     document.querySelectorAll('.hero:not(.hx), .hx-band').forEach((el) => painter(el, halftone, 'fx-halftone'))
+    // Figures count up as they come into view: the About page stats and the Amigaa figures.
+    if (!still.matches) {
+      const runs = new Map()
+      const counter = new IntersectionObserver((list) => {
+        for (const e of list) if (e.isIntersecting) { counter.unobserve(e.target); runs.get(e.target)?.() }
+      }, { threshold: 0.6 })
+      document.querySelectorAll('main .stats dd, main .glance dd').forEach((el) => {
+        const run = countUp(el)
+        if (run) { runs.set(el, run); counter.observe(el) }
+      })
+      document.querySelectorAll('main .mock:not(.glance-card)').forEach(playChat)
+    }
+
     // Dot matrices on the product cards.
     document.querySelectorAll('.prod-art').forEach((el, i) => painter(el, matrix(i), 'fx-matrix'))
 
@@ -214,7 +275,7 @@
     })
 
     // A soft light that follows the pointer across cards.
-    document.querySelectorAll('.prod-card, .sol, .case').forEach((c) => {
+    document.querySelectorAll('.prod-card, .sol, .case, main .grid-caps .card, main .offer').forEach((c) => {
       c.addEventListener('pointermove', (e) => {
         const r = c.getBoundingClientRect()
         c.style.setProperty('--mx', `${e.clientX - r.left}px`)

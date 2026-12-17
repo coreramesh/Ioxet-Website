@@ -807,3 +807,24 @@ h3 { font-weight: 600; }
 .plan .price small { display: block; font-size: .95rem; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-top: 4px; }
 @media (max-width: 1000px) { .plans { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 600px) { .plans { grid-template-columns: minmax(0, 1fr); } }
+
+/* Motion on the other pages (Dec 17): dot art on the Products and Services cards, a light that
+   follows the pointer on feature cards, team photos that zoom, and the chat that plays in turn. */
+.offer { position: relative; overflow: hidden; }
+.offer .prod-art { height: 120px; margin: -28px -28px 22px; border-top: 0; }
+.grid-caps .card, .offer { background: radial-gradient(240px circle at var(--mx, 50%) var(--my, -200px), rgba(27, 117, 187, .08), transparent 70%), var(--paper); }
+.team-photo { display: block; overflow: hidden; border-radius: 12px; margin-bottom: 14px; background: var(--sand); }
+.team-photo img { display: block; margin: 0; border-radius: 0; }
+.msg.typing { display: none; gap: 5px; align-items: center; padding: 14px 16px 10px 13px !important; border-left: 3px solid var(--accent); }
+.msg.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: .35; }
+@media (prefers-reduced-motion: no-preference) {
+  .team-photo img { transition: scale .5s var(--ease); }
+  .team li:hover .team-photo img { scale: 1.06; }
+  html.js .mock.seq .msg.me, html.js .mock.seq .msg.ai, html.js .mock.seq .row { opacity: 0; translate: 0 10px; transition: opacity .5s var(--ease), translate .5s var(--ease); }
+  html.js .mock.seq .on { opacity: 1; translate: 0 0; }
+  html.js .mock.seq .msg.typing.on { display: flex; }
+  .msg.typing i { animation: blink 1s ease-in-out infinite; }
+  .msg.typing i:nth-child(2) { animation-delay: .15s; }
+  .msg.typing i:nth-child(3) { animation-delay: .3s; }
+}
+@keyframes blink { 50% { opacity: 1; translate: 0 -2px; } }
