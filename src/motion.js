@@ -65,6 +65,37 @@
     }
   }
 
+  // Home hero: the same halftone, but livelier. A wave sweeps across every few seconds, rings
+  // pulse out from behind the chat card, and dots swell around the pointer.
+  function heroField(state) {
+    return (ctx, w, h, t) => {
+      const gap = w < 600 ? 9 : 11
+      const cx = w * (w < 760 ? 0.5 : 0.76), cy = h * 0.5
+      const reach = Math.max(w, h)
+      const sweep = ((t * 0.16) % 1.4 - 0.2) * w // a band of large dots moving left to right
+      const ring = (t * 120) % (reach * 0.9) // a ring moving out from the card
+      state.px += (state.tx - state.px) * 0.12
+      state.py += (state.ty - state.py) * 0.12
+      for (let y = gap / 2; y < h; y += gap) {
+        for (let x = gap / 2; x < w; x += gap) {
+          const u = x / w, v = y / h
+          let f = Math.sin(u * 4.2 + t * 0.9) * 0.35 + Math.sin(v * 5.3 - t * 0.7 + u * 2.1) * 0.3 + Math.sin((u + v) * 3.1 + t * 0.5) * 0.3
+          f = (f + 0.95) / 1.9 * 0.55
+          f += Math.exp(-(((x - sweep) / (w * 0.07)) ** 2)) * 0.45
+          const d = Math.hypot(x - cx, y - cy)
+          f += Math.exp(-(((d - ring) / 34) ** 2)) * 0.4 * (1 - ring / (reach * 0.9))
+          if (state.on) f += Math.exp(-((Math.hypot(x - state.px, y - state.py) / 90) ** 2)) * 0.7
+          f *= w < 760 ? 0.55 + 0.45 * v : 0.25 + 0.75 * u // keep the words readable
+          f = Math.min(1, f)
+          const r = f * gap * 0.48
+          if (r < 0.4) continue
+          ctx.fillStyle = rgba(mix(GREY, BLUE, Math.min(1, f * 1.3)), 0.16 + f * 0.6)
+          ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill()
+        }
+      }
+    }
+  }
+
   // Dot-matrix art on product cards; each card gets its own pattern.
   const MATRIX = [
     (u, v, t) => Math.abs(Math.hypot(u - 0.5, v + 0.2) - 0.75 - Math.sin(t * 0.9) * 0.05) < 0.09, // arc
@@ -220,7 +251,18 @@
     })
 
     // Halftone behind the top of every page.
-    document.querySelectorAll('.hero:not(.hx), .hx-band').forEach((el) => painter(el, halftone, 'fx-halftone'))
+    document.querySelectorAll('.hero:not(.hx)').forEach((el) => painter(el, halftone, 'fx-halftone'))
+    document.querySelectorAll('.hx-band').forEach((el) => {
+      const state = { on: false, px: 0, py: 0, tx: 0, ty: 0 }
+      painter(el, heroField(state), 'fx-halftone')
+      if (still.matches) return
+      el.addEventListener('pointermove', (ev) => {
+        const r = el.getBoundingClientRect()
+        state.tx = ev.clientX - r.left; state.ty = ev.clientY - r.top
+        if (!state.on) { state.px = state.tx; state.py = state.ty; state.on = true }
+      })
+      el.addEventListener('pointerleave', () => { state.on = false })
+    })
     // Figures count up as they come into view: the About page stats and the Amigaa figures.
     if (!still.matches) {
       const runs = new Map()
