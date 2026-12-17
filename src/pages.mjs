@@ -57,7 +57,7 @@ const cards = (items) =>
 const capabilities = [
   ['ops', 'No-code builder', 'Create and launch a fully working AI teammate from your dashboard. No coding, no servers, no deployment headaches.'],
   ['doc', 'Learns from your content', 'Train it on text you paste, documents you upload (PDF, DOC, DOCX or TXT) or your website, crawled page by page or whole.'],
-  ['chat', 'Deploy everywhere', 'Build your teammate once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.'],
+  ['chat', 'Deploy everywhere', 'Build your teammate once and publish it on your website, Messenger, WhatsApp and Instagram.'],
   ['star', 'Matches your brand', "Set the teammate's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget."],
   ['target', 'Knows what visitors want', 'It recognises the intent in every conversation, so it can tell a casual question from a genuine buying signal.'],
   ['people', 'Smart lead capture', 'Leads from your website, Messenger, WhatsApp and Instagram are emailed to you and listed in your dashboard.'],

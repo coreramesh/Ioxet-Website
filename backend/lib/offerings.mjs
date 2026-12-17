@@ -63,7 +63,7 @@ function standard(c = {}) {
       features: [
         'No-code builder: Create and launch a fully working AI teammate from your dashboard. No coding, no servers, no deployment headaches.',
         'Learns from your content: Train it on text you paste, documents you upload (PDF, DOC, DOCX or TXT) or your website, crawled page by page or whole.',
-        'Deploy everywhere: Build your teammate once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.',
+        'Deploy everywhere: Build your teammate once and publish it on your website, Messenger, WhatsApp and Instagram.',
         "Matches your brand: Set the teammate's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget.",
         'Knows what visitors want: It recognises the intent in every conversation, so it can tell a casual question from a genuine buying signal.',
         'Smart lead capture: Leads from your website, Messenger, WhatsApp and Instagram are emailed to you and listed in your dashboard.',

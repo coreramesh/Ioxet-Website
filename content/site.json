@@ -5,7 +5,7 @@
   "amigaaUrl": "https://www.amigaa.com",
   "amigaaOneLiner": "Build AI teammates for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.",
   "amigaaAudience": "Businesses, big or small",
-  "amigaaIntegrations": "Your website, Facebook Messenger, WhatsApp and Instagram",
+  "amigaaIntegrations": "Your website, Messenger, WhatsApp and Instagram",
   "amigaaLanguages": null,
   "amigaaDataHosting": null,
   "amigaaPricing": "NPR 10,000 a month",
@@ -229,7 +229,7 @@
       "audience": null,
       "features": [
         "No-code builder: Create and launch a fully working AI teammate from your dashboard. No coding, no servers, no deployment headaches.",
-        "Deploy everywhere: Build your teammate once and publish it on your website, Facebook Messenger, WhatsApp and Instagram. One teammate, every channel your customers already use.",
+        "Deploy everywhere: Build your teammate once and publish it on your website, Messenger, WhatsApp and Instagram. One teammate, every channel your customers already use.",
         "Matches your brand: Customise your teammate's icon and theme to fit your website, so it feels like a natural part of your brand instead of a third-party widget.",
         "Smart lead capture: It detects what visitors want and captures inbound leads, then emails them to you and lists them in your dashboard."
       ],
@@ -239,7 +239,7 @@
       "attributes": [
         {
           "label": "Works with",
-          "value": "Your website, Facebook Messenger, WhatsApp and Instagram"
+          "value": "Your website, Messenger, WhatsApp and Instagram"
         },
         {
           "label": "Price",
