@@ -73,15 +73,21 @@ await add('hr.sample', 'Sample HR', 'hr', { mustChange: true })
 
 function browser() {
   let cookie = ''
-  const go = async (path, { form, origin = ADMIN } = {}) => {
+  const go = async (path, { form, multipart, origin = ADMIN } = {}) => {
+    let body
+    if (multipart) {
+      body = new FormData()
+      for (const [k, v] of Object.entries(multipart)) body.append(k, v)
+    }
     const res = await fetch(base + path, {
-      method: form ? 'POST' : 'GET',
+      method: form || multipart ? 'POST' : 'GET',
       redirect: 'manual',
       headers: {
         ...(cookie ? { cookie } : {}),
         ...(form ? { 'content-type': 'application/x-www-form-urlencoded', origin } : {}),
+        ...(multipart ? { origin } : {}),
       },
-      body: form ? new URLSearchParams(form).toString() : undefined,
+      body: form ? new URLSearchParams(form).toString() : body,
     })
     const set = res.headers.get('set-cookie')
     if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0]
@@ -179,7 +185,7 @@ await b.go('/content/use-cases', { form: { csrf: b.csrf(uc.text), product0: 'Ami
 // A sample second office, so the location screens show more than one.
 const co = await b.go('/content/company')
 const coForm = {}
-for (const m of co.text.matchAll(/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g)) coForm[m[1]] = m[2].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+for (const m of co.text.matchAll(/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"[^>]*>/g)) if (!/type="(checkbox|radio)"/.test(m[0]) || /\schecked/.test(m[0])) coForm[m[1]] = m[2].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"')
 for (const m of co.text.matchAll(/<select[^>]*name="([^"]+)"[^>]*>[\s\S]*?<\/select>/g)) {
   const sel = m[0].match(/<option value="([^"]*)" selected>/)
   if (sel) coForm[m[1]] = sel[1]
@@ -197,6 +203,13 @@ pages['content-about.html'] = (await b.go('/content/about')).text.replace('<deta
 pages['content-amigaa.html'] = (await b.go('/content/amigaa')).text
 pages['content-oneerp.html'] = (await b.go('/content/oneerp')).text
 pages['content-use-cases.html'] = (await b.go('/content/use-cases')).text
+// Sample people marked General, one at the sample US office, so the team list shows roles and stations.
+const tn = await b.go('/content/team/new')
+const usId = (tn.text.match(/<option value="([^"]+)">Wilmington/) || [])[1]
+for (const [i, station] of [[1, ''], [2, usId || ''], [3, '']]) {
+  const r = await b.go('/content/team/new', { multipart: { csrf: b.csrf(tn.text), name: `Sample person ${i}`, position: 'Sample position', role: 'general', station, bio: '', links: '' } })
+  if (r.status !== 200) throw new Error('sample team member was not saved')
+}
 pages['content-team.html'] = (await b.go('/content/team')).text
 pages['content-member.html'] = (await b.go('/content/team/1')).text
 pages['content-published.html'] = (await b.go('/content/publish', { form: { csrf: b.csrf(pages['content.html']) } })).text

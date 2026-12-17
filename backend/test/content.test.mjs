@@ -7,6 +7,7 @@ import { createApp, readConfig } from '../lib/app.mjs'
 import { hashPassword } from '../lib/passwords.mjs'
 import { codeAt, stepNow, newSecret } from '../lib/totp.mjs'
 import { changes, readMultipart, photoType, normalize } from '../lib/content.mjs'
+import * as T from '../lib/team.mjs'
 
 const ADMIN = 'http://admin.test'
 let server, plainServer, port, plainPort, db, clock
@@ -307,6 +308,48 @@ test('team: add with a photo, refuse a non-picture, reorder and remove', async (
 
   r = await editor.go('/content/team/0', { multipart: { csrf, name: 'Asha One', position: 'Founder and CEO', bio: 'Bio one.', links: '' } })
   assert.equal(draft().team[0].photo, 'asha.webp', 'saving without a new photo keeps the current one')
+})
+
+test('team: role (Leader or General) and station (office), following the main office by default', async () => {
+  const keep = db.prepare('SELECT draft FROM content_state').get().draft
+  const d = JSON.parse(keep)
+  const n = (d.team || []).length
+  d.locations = [
+    { id: 'l1', legalName: 'IOXET Labs Pvt. Ltd.', name: null, country: 'Nepal', state: null, city: 'Lalitpur', address: null, zip: null, main: true },
+    { id: 'l2', legalName: 'Sample Inc.', name: null, country: 'United States', state: 'Delaware', city: 'Wilmington', address: null, zip: null, main: false },
+  ]
+  db.prepare('UPDATE content_state SET draft = ?').run(JSON.stringify(d))
+  let r = await editor.go('/content/team/new')
+  const csrf = editor.csrf(r.text)
+  assert.match(r.text, /name="role" value="leader" checked/, 'a new person starts as a Leader')
+  assert.match(r.text, /<option value="l1" selected>Lalitpur, Nepal \(main\)<\/option>/, 'the main office is chosen by default')
+  r = await editor.go('/content/team/new', { multipart: { csrf, name: 'Dev Four', position: 'Developer', role: 'general', station: 'l2', bio: '', links: '' } })
+  assert.equal(r.status, 200)
+  assert.match(r.text, /<th>Role<\/th><th>Station<\/th>/)
+  assert.match(r.text, /Wilmington, Delaware|Wilmington, United States/)
+  let m = draft().team[n]
+  assert.equal(m.role, 'general')
+  assert.equal(m.station, 'l2')
+  r = await editor.go(`/content/team/${n}`, { multipart: { csrf, name: 'Dev Four', position: 'Developer', role: 'boss', station: 'nowhere', bio: '', links: '' } })
+  m = draft().team[n]
+  assert.equal(m.role, 'leader', 'an unknown role falls back to Leader')
+  assert.equal(m.station, null, 'an unknown office means the main one')
+  assert.ok(changes(normalize(JSON.parse(keep)), normalize(draft())).includes('Team: added Dev Four'))
+  db.prepare('UPDATE content_state SET draft = ?').run(keep)
+})
+
+test('team helpers: icons from profile links, groups and stations', () => {
+  assert.equal(T.linkPlatform('https://www.linkedin.com/in/x/').key, 'linkedin')
+  assert.equal(T.linkPlatform('https://x.com/abc').key, 'x')
+  assert.equal(T.linkPlatform('https://evil-linkedin.com/in/x'), null)
+  assert.equal(T.linkPlatform('not a link'), null)
+  const c = { locations: [{ id: 'a', city: 'Lalitpur', country: 'Nepal', main: true }, { id: 'b', city: 'Wilmington', country: 'United States' }] }
+  assert.equal(T.stationPlace(c, { station: 'b' }), 'Wilmington, United States')
+  assert.equal(T.stationPlace(c, { station: 'gone' }), 'Lalitpur, Nepal')
+  assert.equal(T.stationPlace(c, {}), 'Lalitpur, Nepal')
+  const g = T.teamGroups([{ name: 'A' }, { name: 'B', role: 'general' }, { name: 'C', role: 'leader' }])
+  assert.deepEqual(g.leaders.map((m) => m.name), ['A', 'C'])
+  assert.deepEqual(g.general.map((m) => m.name), ['B'])
 })
 
 test('about page: admins only; text, stats with icons, values and pictures', async () => {

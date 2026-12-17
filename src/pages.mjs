@@ -3,9 +3,42 @@
 
 import { contactAside, locationCards } from './contact-parts.mjs'
 import { ICONS } from '../backend/lib/icons.mjs'
+import { teamGroups, stationPlace, linkPlatform } from '../backend/lib/team.mjs'
 
 const ext = (href, label, cls = '') =>
   `<a class="${cls}" href="${href}" rel="noopener noreferrer">${label}</a>`
+
+// About page team: leaders (photo, name, position, location, bio, profile icons) three to a row,
+// then everyone marked General (name, position, location only) six to a row, two on phones.
+const tesc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+function profileIcons(m) {
+  if (!m.links?.length) return ''
+  return `<div class="socials socials-dark team-links">${m.links.map((u) => {
+    const p = linkPlatform(u)
+    const label = p ? p.label : 'Website'
+    const svg = p
+      ? `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="${tesc(p.path)}"/></svg>`
+      : ICONS.globe.svg
+    return `<a class="soc" href="${tesc(u)}" rel="noopener noreferrer" title="${tesc(label)}" aria-label="${tesc(label)}: ${tesc(m.name)}">${svg}</a>`
+  }).join('')}</div>`
+}
+function teamSections(F, PREVIEW, A) {
+  const { leaders, general } = teamGroups(F.team)
+  const place = (m) => {
+    const p = stationPlace(F, m)
+    return p ? `<span class="team-at">${tesc(p)}</span>` : ''
+  }
+  if (!leaders.length && !general.length) {
+    return PREVIEW ? `<section class="sec"><div class="wrap"><div class="head"><h2>Leadership team</h2></div><p>Team members to show, with roles (or leave out)</p></div></section>` : ''
+  }
+  const lead = leaders.length ? `<section class="sec sec-lead"><div class="wrap"><div class="head"><h2>Leadership team</h2></div>
+    <ul class="team">${leaders.map((m) => `<li>${m.photo ? `<img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy">` : ''}<b>${tesc(m.name)}</b><span class="team-pos">${tesc(m.position)}</span>${place(m)}${m.bio ? `<p>${tesc(m.bio)}</p>` : ''}${profileIcons(m)}</li>`).join('')}</ul>
+  </div></section>` : ''
+  const crew = general.length ? `<section class="sec sec-crew"><div class="wrap"><div class="head"><h2>Our team</h2></div>
+    <ul class="crew">${general.map((m) => `<li><b>${tesc(m.name)}</b><span class="team-pos">${tesc(m.position)}</span>${place(m)}</li>`).join('')}</ul>
+  </div></section>` : ''
+  return lead + crew
+}
 
 // Icons live in backend/lib/icons.mjs, shared with the admin's icon picker.
 const icon = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.svg]))
@@ -280,15 +313,7 @@ ${a.values.items.length ? `<section class="sec">
     <div class="grid-caps">${a.values.items.map((v) => `<article class="card">${ic(v.icon)}<h3>${esc(v.title)}</h3><p>${esc(v.text)}</p></article>`).join('')}</div>
   </div>
 </section>` : ''}
-${
-  F.team || PREVIEW
-    ? `<section class="sec"><div class="wrap"><div class="head"><h2>Leadership team</h2></div>${
-        F.team
-          ? `<ul class="team">${F.team.map((m) => `<li>${m.photo ? `<img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy">` : ''}<b>${esc(m.name)}</b><span>${esc(m.position)}</span>${m.bio ? `<p>${esc(m.bio)}</p>` : ''}${m.links?.length ? `<p class="team-links">${m.links.map((u) => `<a href="${esc(u)}" rel="noopener noreferrer">${u.includes('linkedin.com') ? 'LinkedIn' : u.includes('x.com') ? 'X' : 'Profile'}<span class="sr">: ${esc(m.name)}</span></a>`).join(' · ')}</p>` : ''}</li>`).join('')}</ul>`
-          : `<p>${maybe(null, 'Team members to show, with roles (or leave out)')}</p>`
-      }</div></section>`
-    : ''
-}
+${teamSections(F, PREVIEW, A)}
 <section class="sec"><div class="wrap"><p class="more"><a href="${L('contact/')}">Get in touch →</a></p></div></section>`
   },
 }

@@ -99,10 +99,14 @@ export function readUseCases(form) {
 export const slugName = (name) =>
   String(name || 'person').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'person'
 
-export function readMember(form) {
+// locationIds: the offices a member can be stationed at. An unknown or empty choice means the
+// main location (see team.mjs stationOf).
+export function readMember(form, locationIds = []) {
   const m = {
     name: clean(form.name, 100),
     position: clean(form.position, 100),
+    role: form.role === 'general' ? 'general' : 'leader',
+    station: locationIds.includes(form.station) ? form.station : null,
     bio: clean(form.bio, 900),
     links: String(form.links || '').split(/\s+/).map((s) => s.trim()).filter(Boolean).slice(0, 5),
   }

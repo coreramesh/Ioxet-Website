@@ -725,7 +725,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     const team = draft.team || []
     if (index != null && !team[index]) return html(res, 404, V.notFoundPage())
     const old = index != null ? team[index] : {}
-    const { member, errors } = C.readMember(fields)
+    const { member, errors } = C.readMember(fields, (draft.locations || []).map((l) => l.id))
     member.photo = fields.no_photo === '1' ? null : old.photo || null
     const file = files.photo
     let kind = null
@@ -735,7 +735,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       else if (file.data.length > C.PHOTO_MAX) errors.photo = 'The picture is larger than 600 KB. Make it smaller and try again.'
     }
     if (Object.keys(errors).length) {
-      return html(res, 400, VC.memberPage({ ...ctx, counts: counts(ctx.user), index, member: { ...member, photo: old.photo || null }, errors, pending: pendingPhotos(), note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }))
+      return html(res, 400, VC.memberPage({ ...ctx, counts: counts(ctx.user), index, member: { ...member, photo: old.photo || null }, locations: draft.locations, errors, pending: pendingPhotos(), note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }))
     }
     if (file) {
       member.photo = `${C.slugName(member.name)}-${randomBytes(3).toString('hex')}.${kind.ext}`
@@ -744,7 +744,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     if (index == null) team.push(member)
     else team[index] = member
     saveDraft({ ...draft, team }, ctx.user)
-    html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team, pending: pendingPhotos(), note: { kind: 'ok', text: `${member.name}: draft saved.` } }))
+    html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team, locations: draft.locations, pending: pendingPhotos(), note: { kind: 'ok', text: `${member.name}: draft saved.` } }))
   }
 
   // The About page (about.mjs): admins only. One form, with an optional picture each for mission and vision.
@@ -803,7 +803,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       note = 'Order changed.'
     }
     saveDraft({ ...draft, team }, ctx.user)
-    html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team, pending: pendingPhotos(), note: { kind: 'ok', text: note } }))
+    html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team, locations: draft.locations, pending: pendingPhotos(), note: { kind: 'ok', text: note } }))
   }
 
   async function contentRoutes(req, res, ctx, path, method, allow) {
@@ -854,14 +854,14 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       return html(res, 200, VC.useCasesPage({ ...ctx, counts: counts(ctx.user), list: draft.useCases || [] }))
     }
     if (path === '/content/team' && method === 'GET') {
-      return html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team: draft.team || [], pending: pendingPhotos() }))
+      return html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team: draft.team || [], locations: draft.locations, pending: pendingPhotos() }))
     }
     if (path === '/content/team/new') {
       if (method === 'POST') {
         if ((draft.team || []).length >= C.MAX_TEAM) throw new HttpError(400, 'The team list is full.')
         return memberPost(req, res, ctx, null)
       }
-      return html(res, 200, VC.memberPage({ ...ctx, counts: counts(ctx.user), index: null, member: null, pending: pendingPhotos() }))
+      return html(res, 200, VC.memberPage({ ...ctx, counts: counts(ctx.user), index: null, member: null, locations: draft.locations, pending: pendingPhotos() }))
     }
     m = path.match(/^\/content\/team\/(\d{1,3})$/)
     if (m) {
@@ -869,7 +869,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       if (method === 'POST') return memberPost(req, res, ctx, i)
       const member = (draft.team || [])[i]
       if (!member) return html(res, 404, V.notFoundPage())
-      return html(res, 200, VC.memberPage({ ...ctx, counts: counts(ctx.user), index: i, member, pending: pendingPhotos() }))
+      return html(res, 200, VC.memberPage({ ...ctx, counts: counts(ctx.user), index: i, member, locations: draft.locations, pending: pendingPhotos() }))
     }
     m = path.match(/^\/content\/team\/(\d{1,3})\/(up|down|remove)$/)
     if (m && method === 'POST') return teamMove(req, res, ctx, Number(m[1]), m[2])

@@ -218,13 +218,30 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .facts dt { font: 500 12.5px/1.9 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .facts dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 
-.team { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-.team li { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 2px; }
+.team, .crew { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.team { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.crew { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.team li, .crew li { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.crew li { padding: 14px; overflow-wrap: anywhere; }
 .team img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; margin-bottom: 14px; background: var(--sand); }
 .team b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
-.team li > span { color: var(--accent-d); font: 500 12px/1.6 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.crew b { font-size: 15px; font-weight: 650; line-height: 1.35; }
+.team-pos { color: var(--accent-d); font: 500 12px/1.6 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.crew .team-pos { font-size: 11px; letter-spacing: .03em; }
+.team-at { color: var(--muted); font-size: 14px; }
+.crew .team-at { font-size: 13px; }
 .team p { margin: 10px 0 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
-.team .team-links { margin-top: auto; padding-top: 12px; font-weight: 600; }
+.team .team-links { margin-top: auto; padding-top: 14px; }
+.team-links .soc svg { width: 18px; height: 18px; }
+.sec-lead + .sec-crew { padding-top: 0; }
+@media (max-width: 900px) {
+  .team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crew { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .team { grid-template-columns: minmax(0, 1fr); }
+  .crew { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Footer */
@@ -336,7 +353,7 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 /* Motion: the site is static by choice. Only hover feedback, and none for people who ask for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   /* Nothing moves on its own; cards and buttons only answer the pointer. */
-  .card, .case, .plan, .team li, .steps li { transition: translate .2s ease, box-shadow .2s ease, border-color .2s ease; }
-  .card:hover, .case:hover, .plan:hover, .team li:hover, .steps li:hover { translate: 0 -3px; box-shadow: 0 12px 28px rgba(31, 34, 38, .10); border-color: var(--clay); }
+  .card, .case, .plan, .team li, .crew li, .steps li { transition: translate .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .card:hover, .case:hover, .plan:hover, .team li:hover, .crew li:hover, .steps li:hover { translate: 0 -3px; box-shadow: 0 12px 28px rgba(31, 34, 38, .10); border-color: var(--clay); }
   .btn:hover { translate: 0 -1px; }
 }

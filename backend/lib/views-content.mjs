@@ -5,6 +5,7 @@ import { SECTIONS, PRODUCTS, MAX_USE_CASES } from './content.mjs'
 import { COUNTRIES, STATES, GROUPS, TYPES, SOCIALS, MAX_LOCATIONS, placeOf, normalize } from './company.mjs'
 import { ICONS, iconSvg } from './icons.mjs'
 import { MAX_STATS, MAX_VALUES } from './about.mjs'
+import { ROLES, roleOf, stationOf } from './team.mjs'
 
 const back = '<p class="small"><a href="/content">← Site content</a></p>'
 const wrap = (o, body) => shell({ ...o, active: 'content', body })
@@ -103,19 +104,24 @@ const photoCell = (m, pending) =>
     : pending.has(m.photo) ? `<img class="face" src="/content/photo/${encodeURIComponent(m.photo)}" alt="" width="48" height="48"><span class="muted small sub">New</span>`
       : '<span class="muted small">Has a photo</span>'
 
-export function teamPage({ user, session, counts, team, pending, note }) {
+export function teamPage({ user, session, counts, team, locations = [], pending, note }) {
   const n = team.length
+  const many = locations.length > 1
   const btn = (i, action, label, disabled) =>
     `<form class="inline" method="post" action="/content/team/${i}/${action}">${csrfField(session)}<button class="btn ghost sm" type="submit"${disabled ? ' disabled' : ''}>${label}</button></form>`
-  return wrap({ title: 'Team', user, session, counts }, `<div class="head"><div>${back}<h1>Team</h1><p class="muted">Shown on the About page, in this order.</p></div><a class="btn" href="/content/team/new">Add a person</a></div>
+  return wrap({ title: 'Team', user, session, counts }, `<div class="head"><div>${back}<h1>Team</h1><p class="muted">Shown on the About page. Leaders come first, with photo, bio and links; everyone marked General is listed after them with name, position and location only. Each group keeps this order.</p></div><a class="btn" href="/content/team/new">Add a person</a></div>
 ${noteHtml(note)}
-<section class="box">${n ? `<table class="table"><thead><tr><th>Photo</th><th>Person</th><th>Order</th></tr></thead><tbody>
-${team.map((m, i) => `<tr><td>${photoCell(m, pending)}</td><td><a class="row" href="/content/team/${i}">${esc(m.name)}</a><span class="muted small sub">${esc(m.position)}</span></td>
-<td><div class="actions">${btn(i, 'up', 'Up', i === 0)}${btn(i, 'down', 'Down', i === n - 1)}</div></td></tr>`).join('\n')}
+<section class="box">${n ? `<table class="table"><thead><tr><th>Photo</th><th>Person</th><th>Role</th>${many ? '<th>Station</th>' : ''}<th>Order</th></tr></thead><tbody>
+${team.map((m, i) => {
+    const st = stationOf({ locations }, m)
+    return `<tr><td>${photoCell(m, pending)}</td><td><a class="row" href="/content/team/${i}">${esc(m.name)}</a><span class="muted small sub">${esc(m.position)}</span></td>
+<td><span class="pill${roleOf(m) === 'leader' ? '' : ' grey'}">${ROLES[roleOf(m)]}</span></td>${many ? `<td class="small">${st ? esc(placeOf(st)) : ''}</td>` : ''}
+<td><div class="actions">${btn(i, 'up', 'Up', i === 0)}${btn(i, 'down', 'Down', i === n - 1)}</div></td></tr>`
+  }).join('\n')}
 </tbody></table>` : '<p class="empty">No one yet. The About page shows no team section while this is empty.</p>'}</section>`)
 }
 
-export function memberPage({ user, session, counts, index, member, errors, pending, note }) {
+export function memberPage({ user, session, counts, index, member, locations = [], errors, pending, note }) {
   const err = errOf(errors)
   const m = member || {}
   const isNew = index == null
@@ -125,9 +131,14 @@ ${noteHtml(note)}
 <section class="box"><form class="stack" method="post" action="${action}" enctype="multipart/form-data">${csrfField(session)}
   <div class="fld"><label for="name">Name</label><input id="name" name="name" type="text" required maxlength="100" value="${esc(m.name || '')}">${err('name')}</div>
   <div class="fld"><label for="position">Position</label><input id="position" name="position" type="text" required maxlength="100" value="${esc(m.position || '')}">${err('position')}</div>
-  <div class="fld"><label for="bio">Short bio <span class="opt">optional</span></label><textarea id="bio" name="bio" rows="5" maxlength="900">${esc(m.bio || '')}</textarea><small>Two or three sentences.</small></div>
-  <div class="fld"><label for="links">Links <span class="opt">optional</span></label><textarea id="links" name="links" rows="2" maxlength="1000" spellcheck="false">${esc((m.links || []).join('\n'))}</textarea><small>One per line, e.g. their LinkedIn profile.</small>${err('links')}</div>
-  <div class="fld"><label for="photo">Photo <span class="opt">optional</span></label>
+  <fieldset class="choice"><legend>Role</legend>
+    <div class="marks">${Object.entries(ROLES).map(([k, label]) => `<label class="check"><input type="radio" name="role" value="${k}"${roleOf(m) === k ? ' checked' : ''}> ${label}</label>`).join('')}</div>
+    <small>Leaders show with photo, bio and links. General shows name, position and location only.</small>
+  </fieldset>
+  ${stationField(m, locations)}
+  <div class="fld"><label for="bio">Short bio <span class="opt">optional, Leaders only</span></label><textarea id="bio" name="bio" rows="5" maxlength="900">${esc(m.bio || '')}</textarea><small>Two or three sentences.</small></div>
+  <div class="fld"><label for="links">Links <span class="opt">optional, Leaders only</span></label><textarea id="links" name="links" rows="2" maxlength="1000" spellcheck="false">${esc((m.links || []).join('\n'))}</textarea><small>One per line, e.g. their LinkedIn profile. LinkedIn, X, GitHub and other known sites show as icons.</small>${err('links')}</div>
+  <div class="fld"><label for="photo">Photo <span class="opt">optional, Leaders only</span></label>
     ${m.photo ? `<p class="small">${pending.has(m.photo) ? `<img class="face" src="/content/photo/${encodeURIComponent(m.photo)}" alt="" width="48" height="48"> New photo, not published yet.` : 'Has a photo on the site. Choose a new one below to replace it.'}</p>` : ''}
     <input id="photo" name="photo" type="file" accept="image/webp,image/jpeg,image/png">
     <small>Square, at least 240 by 240 pixels. WebP, JPEG or PNG, up to 600 KB.</small>${err('photo')}</div>
@@ -136,6 +147,16 @@ ${noteHtml(note)}
 </form></section>
 ${isNew ? '' : `<section class="box"><h2>Remove</h2><p class="muted small">Takes ${esc(m.name || 'them')} off the About page when the change is published.</p>
 <form method="post" action="/content/team/${index}/remove">${csrfField(session)}<button class="btn danger sm" type="submit">Remove from the team</button></form></section>`}`)
+}
+
+// Which office the person works from. Shown only when there is more than one; the main one is
+// chosen until someone picks another, and stays the default when new offices are added later.
+function stationField(m, locations) {
+  if (locations.length < 2) return ''
+  const current = stationOf({ locations }, m)
+  const sorted = [...locations].sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0))
+  return `<div class="fld"><label for="station">Station</label><select id="station" name="station">${sorted.map((l) =>
+    `<option value="${esc(l.id)}"${current && current.id === l.id ? ' selected' : ''}>${esc(placeOf(l) || l.name || 'Office')}${l.main ? ' (main)' : ''}</option>`).join('')}</select><small>The office they work from. Shown with their name on the site.</small></div>`
 }
 
 // ---------- company and contact ----------
