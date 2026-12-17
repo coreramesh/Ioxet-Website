@@ -154,7 +154,7 @@ const pill = (t) => `<p class="pill">${t}</p>`
 // The home page. Its layout follows the QDT AI landing page on Dribbble (shot 26272489) in a light
 // version, with IOXET's own products and words: a halftone band, numbered product cards with dot art,
 // a step picker, numbered capability cards, a channel strip and a closing contact block.
-const channels = ['Website', 'Facebook Messenger', 'WhatsApp', 'Instagram', 'Leads in your inbox', 'One dashboard']
+const channels = ['Websites', 'Messenger', 'WhatsApp', 'Instagram', 'Gmail', 'Zoho Mail', 'E-commerce stores, including Shopify', 'Leads in your inbox', 'One dashboard']
 const stepIcons = ['ops', 'star', 'chat', 'people']
 const oneErpStepIcons = ['rocket', 'star', 'grid', 'chart']
 
