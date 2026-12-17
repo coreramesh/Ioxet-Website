@@ -77,14 +77,6 @@ const nav = [
   ['about/', 'About'],
 ]
 
-// The short name of a page, for the row of small labels under the header.
-function section(page) {
-  if (page.file) return 'Page not found'
-  if (page.section) return page.section
-  const first = page.path.split('/')[0]
-  return { '': 'Products', amigaa: 'Amigaa', oneerp: 'OneERP', about: 'About', services: 'Setup and training', contact: 'Contact', 'roi-calculator': 'Savings calculator', terms: 'Legal', privacy: 'Legal', faq: 'FAQs', sitemap: 'Sitemap' }[first] || 'IOXET Labs'
-}
-
 function layout(page, css, js) {
   const L = linker(page)
   const A = (f) => asset(page, f)
@@ -134,7 +126,6 @@ ${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts stil
     </details>
   </div>
 </header>
-<div class="wrap meta" aria-hidden="true"><span>IOXET Labs</span><span>${esc(section(page))}</span><span>${esc(F.city)}</span><span>${has(F.founded) ? 'Since ' + esc(F.founded) : 'AI products'}</span></div>
 <main id="main">
 ${page.body(ctx)}
 </main>

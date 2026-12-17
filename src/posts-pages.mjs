@@ -56,7 +56,6 @@ export function resourcePages(posts, F, offerings = []) {
     description: 'Use cases, guides, answers and articles from IOXET Labs.',
     body: (c) => `<section class="hero hero-sm">
   <div class="wrap"><div class="hero-copy narrow">
-    <p class="kicker">Resources</p>
     <h1>Learn how our products work</h1>
     <p class="lead">Use cases, guides, answers and articles from the IOXET Labs team.</p>
   </div></div>
@@ -76,7 +75,7 @@ export function resourcePages(posts, F, offerings = []) {
     description: CATEGORIES[k].intro,
     body: (c) => `<section class="hero hero-sm">
   <div class="wrap"><div class="hero-copy narrow">
-    <p class="kicker">Resources</p>
+    <p class="kicker"><a href="${c.L('resources/')}">Resources</a></p>
     <h1>${c.esc(CATEGORIES[k].label)}</h1>
     <p class="lead">${c.esc(CATEGORIES[k].intro)}</p>
   </div></div>
@@ -138,7 +137,7 @@ ${renderDoc(p.body, { img: imgSrc(A), size, link: postLink(L, A) })}
 ${more.length ? `<section class="sec sec-tint"><div class="wrap">
   <div class="head"><h2>More ${esc(CATEGORIES[p.category].label.toLowerCase())}</h2></div>
   <div class="grid3 posts">${more.map((x) => postCard(x, c, { showCategory: false })).join('\n')}</div>
-  <p class="more-link"><a href="${L(categoryPath(p.category))}">All ${esc(CATEGORIES[p.category].label.toLowerCase())} →</a></p>
+  <p class="more-link"><a href="${L(categoryPath(p.category))}">All ${esc(CATEGORIES[p.category].label.toLowerCase())}</a></p>
 </div></section>` : ''}
 <section class="cta">
   <div class="wrap cta-in">

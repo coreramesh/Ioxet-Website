@@ -15,6 +15,8 @@ const ext = (href, label, cls = '') =>
 // About page team: leaders (photo, name, position, location, bio, profile icons) three to a row,
 // then everyone marked General (name, position, location only) six to a row, two on phones.
 const tesc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+// Up to two capital letters from a name, for a leader with no photo yet ("Tejash Raj Katuwal" gives TK).
+const initials = (name) => { const w = String(name || "").trim().split(/\s+/).filter(Boolean); return ((w[0] || "")[0] || "").concat(w.length > 1 ? w[w.length - 1][0] : "").toUpperCase() }
 function profileIcons(m) {
   if (!m.links?.length) return ''
   return `<div class="socials socials-dark team-links">${m.links.map((u) => {
@@ -36,7 +38,7 @@ function teamSections(F, PREVIEW, A) {
     return PREVIEW ? `<section class="sec"><div class="wrap"><div class="head"><h2>Leadership team</h2></div><p>Team members to show, with roles (or leave out)</p></div></section>` : ''
   }
   const lead = leaders.length ? `<section class="sec sec-lead"><div class="wrap"><div class="head"><h2>Leadership team</h2></div>
-    <ul class="team">${leaders.map((m) => `<li>${m.photo ? `<img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy">` : ''}<b>${tesc(m.name)}</b><span class="team-pos">${tesc(m.position)}</span>${place(m)}${m.bio ? `<p>${tesc(m.bio)}</p>` : ''}${profileIcons(m)}</li>`).join('')}</ul>
+    <ul class="team">${leaders.map((m) => `<li>${m.photo ? `<img src="${A('img/team/' + m.photo)}" alt="" width="240" height="240" loading="lazy">` : `<span class="team-ph" aria-hidden="true">${tesc(initials(m.name))}</span>`}<b>${tesc(m.name)}</b><span class="team-pos">${tesc(m.position)}</span>${place(m)}${m.bio ? `<p>${tesc(m.bio)}</p>` : ''}${profileIcons(m)}</li>`).join('')}</ul>
   </div></section>` : ''
   const crew = general.length ? `<section class="sec sec-crew"><div class="wrap"><div class="head"><h2>Our team</h2></div>
     <ul class="crew">${general.map((m) => `<li><b>${tesc(m.name)}</b><span class="team-pos">${tesc(m.position)}</span>${place(m)}</li>`).join('')}</ul>
@@ -163,7 +165,7 @@ const home = {
   <div class="wrap">
     <div class="head"><h2>What Amigaa can do</h2><p>Everything you need to run AI conversations with your customers.</p></div>
     <div class="grid-caps">${cards(capabilities)}</div>
-    <p class="more"><a href="${L('amigaa/')}">More about Amigaa →</a>${F.amigaaUrl ? ` · ${ext(c.esc(F.amigaaUrl), 'amigaa.com →')}` : ''}</p>
+    <p class="more"><a href="${L('amigaa/')}">More about Amigaa</a>${F.amigaaUrl ? ext(c.esc(F.amigaaUrl), 'Visit amigaa.com') : ''}</p>
   </div>
 </section>
 
@@ -248,7 +250,10 @@ ${a.values.items.length ? `<section class="sec">
   </div>
 </section>` : ''}
 ${teamSections(F, PREVIEW, A)}
-<section class="sec"><div class="wrap"><p class="more"><a href="${L('contact/')}">Get in touch →</a></p></div></section>`
+<section class="sec closing"><div class="wrap closing-in">
+  <div><h2>Talk to us</h2><p>Questions about Amigaa, OneERP or working with our team? We'll get back to you.</p></div>
+  <a class="btn" href="${L('contact/')}">Contact us</a>
+</div></section>`
   },
 }
 
@@ -271,7 +276,6 @@ const contact = {
     return `<section class="hero hero-sm">
   <div class="wrap">
     <div class="hero-copy narrow">
-      <p class="kicker">Contact</p>
       <h1>Talk to us</h1>
       <p class="lead">Questions about Amigaa or OneERP, or ready to see a demo? Send us a message and we'll get back to you.</p>
     </div>
@@ -484,7 +488,7 @@ function offeringPage(o) {
     <div class="head"><h2>${product ? 'What it does' : 'What you get'}</h2></div>
     <div class="grid-caps">${o.features.map((l, i) => {
         const [h, t] = splitLine(l)
-        return `<article class="card"><span class="num">${String(i + 1).padStart(2, '0')}</span>${h ? `<h3>${esc(h)}</h3>` : ''}<p>${esc(t)}</p></article>`
+        return `<article class="card">${h ? `<h3>${esc(h)}</h3>` : ''}<p>${esc(t)}</p></article>`
       }).join('')}</div>
   </div></section>` : ''
       const benefits = o.benefits?.length ? `<section class="sec"><div class="wrap">
@@ -535,13 +539,12 @@ const offerList = (kind, list) => ({
     : 'Services from IOXET Labs: help setting up and using our products.',
   body: ({ L, esc }) => `<section class="hero hero-sm">
   <div class="wrap"><div class="hero-copy narrow">
-    <p class="kicker">${kind === 'product' ? 'Products' : 'Services'}</p>
     <h1>${kind === 'product' ? 'Our products' : 'Our services'}</h1>
     <p class="lead">${kind === 'product' ? 'Software we build and run at IOXET Labs.' : 'Help from our team, so our products work well for you.'}</p>
   </div></div>
 </section>
 <section class="sec"><div class="wrap">
-  ${list.length ? `<div class="grid3 offers">${list.map((o) => `<article class="card offer"><h2><a href="${L(pathOf(o))}">${esc(o.name)}</a></h2><p>${esc(o.oneLiner)}</p><p class="more"><a href="${L(pathOf(o))}" aria-hidden="true" tabindex="-1">More about ${esc(o.name)} →</a></p></article>`).join('')}</div>`
+  ${list.length ? `<div class="grid3 offers">${list.map((o) => `<article class="card offer"><h2><a href="${L(pathOf(o))}">${esc(o.name)}</a></h2><p>${esc(o.oneLiner)}</p><p class="more"><a href="${L(pathOf(o))}" aria-hidden="true" tabindex="-1">More about ${esc(o.name)}</a></p></article>`).join('')}</div>`
     : `<p class="lead">Nothing is listed here right now. <a href="${L('contact/')}">Ask us</a> what we can do for you.</p>`}
 </div></section>`,
 })
@@ -574,7 +577,6 @@ const legalPage = (key) => {
     description: p.seoDescription || p.intro || `${p.title} of IOXET Labs.`,
     body: ({ esc, L }) => `<section class="hero hero-sm">
   <div class="wrap"><div class="hero-copy narrow">
-    <p class="kicker">Legal</p>
     <h1>${esc(p.title)}</h1>
     ${p.intro ? `<p class="lead">${esc(p.intro)}</p>` : ''}
     ${p.updated ? `<p class="small-print">Last updated ${esc(fmtDate(p.updated))}</p>` : ''}
@@ -599,7 +601,6 @@ const faq = {
   description: 'Answers to common questions about IOXET Labs, Amigaa and OneERP.',
   body: ({ esc, L }) => `<section class="hero hero-sm">
   <div class="wrap"><div class="hero-copy narrow">
-    <p class="kicker">Help</p>
     <h1>Frequently asked questions</h1>
     <p class="lead">Can't find your answer? <a href="${L('contact/')}">Ask us</a>.</p>
   </div></div>
@@ -621,7 +622,6 @@ const sitemap = {
   description: 'All pages on the IOXET Labs website.',
   body: ({ esc, L }) => `<section class="hero hero-sm">
   <div class="wrap"><div class="hero-copy narrow">
-    <p class="kicker">Sitemap</p>
     <h1>All pages</h1>
   </div></div>
 </section>
