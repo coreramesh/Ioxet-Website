@@ -61,12 +61,12 @@ function standard(c = {}) {
       externalUrl: c.amigaaUrl || null, signupUrl: null, signinUrl: null,
       audience: c.amigaaAudience || null,
       features: [
-        'Learns your business: Train it on your documents, web pages (it can crawl a whole site), FAQs and your own instructions.',
-        'Answers on every channel: One chatbot for your website, Messenger, WhatsApp and Instagram, answering customers at any hour.',
-        'Captures leads: Chats become leads, delivered to your team or straight into your own system through an API endpoint.',
-        'Email agent: Connect a Google, Outlook or Zoho mailbox and let an AI email agent help with your inbox.',
-        'Your brand, your rules: Set the name, icon, colours and how it behaves. No code required.',
-        'Usage and analytics: See conversations, busy hours and usage for each agent, and add teams as you grow.',
+        'No-code builder: Create and launch a fully working AI chatbot from your dashboard. No coding, no servers, no deployment headaches.',
+        'Learns from your content: Train it on text you paste, documents you upload (PDF, DOC, DOCX or TXT) or your website, crawled page by page or whole.',
+        'Deploy everywhere: Build your chatbot once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.',
+        "Matches your brand: Set the chatbot's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget.",
+        'Knows what visitors want: It recognises the intent in every conversation, so it can tell a casual question from a genuine buying signal.',
+        'Smart lead capture: Leads from your website, Messenger, WhatsApp and Instagram are emailed to you and listed in your dashboard.',
       ],
       benefits: [
         'Sales: Every chat can become a lead, with the details your sales team needs to follow up.',

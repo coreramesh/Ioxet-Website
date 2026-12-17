@@ -163,6 +163,15 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .steps li { position: relative; background: var(--paper); border-radius: var(--r); padding: 28px; border: 1px solid var(--line); }
 .steps p { color: var(--muted); margin: 0; }
+/* Four steps (Amigaa) sit on one row on wide screens and two on mid-size ones. */
+@media (min-width: 901px) { .steps:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .steps:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Product logos (Amigaa) in the hero and on its pricing card. */
+.prod-mark { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 22px; }
+.prod-mark img, .plan-logo img { display: block; height: auto; max-width: 100%; }
+.prod-mark span { font-size: 14px; font-weight: 650; color: var(--muted); }
+h1.prod-mark { line-height: 1; }
+.plan-logo { margin: 0 0 6px; }
 /* A real sequence, so each step keeps its number. */
 .n { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; line-height: 1; margin-bottom: 20px; }
 

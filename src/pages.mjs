@@ -52,20 +52,25 @@ const icon = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.svg]
 const cards = (items) =>
   items.map(([ic, h, p]) => `<article class="card"><span class="ic">${icon[ic]}</span><h3>${h}</h3><p>${p}</p></article>`).join('')
 
+// Amigaa wording follows amigaa.com (home, About, Pricing and Tutorials pages, read 17 Dec 2026).
 const capabilities = [
-  ['doc', 'Learns your business', 'Train it on your documents, web pages (it can crawl a whole site), FAQs and your own instructions.'],
-  ['chat', 'Answers on every channel', 'One chatbot for your website, Messenger, WhatsApp and Instagram, answering customers at any hour.'],
-  ['people', 'Captures leads', 'Chats become leads, delivered to your team or straight into your own system through an API endpoint.'],
-  ['flow', 'Email agent', 'Connect a Google, Outlook or Zoho mailbox and let an AI email agent help with your inbox.'],
-  ['ops', 'Your brand, your rules', 'Set the name, icon, colours and how it behaves. No code required.'],
-  ['chart', 'Usage and analytics', 'See conversations, busy hours and usage for each agent, and add teams as you grow.'],
+  ['ops', 'No-code builder', 'Create and launch a fully working AI chatbot from your dashboard. No coding, no servers, no deployment headaches.'],
+  ['doc', 'Learns from your content', 'Train it on text you paste, documents you upload (PDF, DOC, DOCX or TXT) or your website, crawled page by page or whole.'],
+  ['chat', 'Deploy everywhere', 'Build your chatbot once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.'],
+  ['star', 'Matches your brand', "Set the chatbot's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget."],
+  ['target', 'Knows what visitors want', 'It recognises the intent in every conversation, so it can tell a casual question from a genuine buying signal.'],
+  ['people', 'Smart lead capture', 'Leads from your website, Messenger, WhatsApp and Instagram are emailed to you and listed in your dashboard.'],
 ]
 
 const steps = [
-  ['Build and train', 'Add your documents, web pages and FAQs so Amigaa knows your business.'],
-  ['Set its behaviour', 'Choose its name, look and how it should answer your customers.'],
-  ['Deploy everywhere', 'Add it to your website with one script tag, then connect WhatsApp, Messenger and Instagram.'],
+  ['Build', 'Create your chatbot from the dashboard, no code needed.'],
+  ['Customize', 'Match the icon and theme to your website.'],
+  ['Connect', 'Publish on your website, Messenger, WhatsApp and Instagram.'],
+  ['Capture', 'Leads arrive in your inbox and your dashboard.'],
 ]
+
+// The Amigaa logo, as on amigaa.com, recoloured for these light pages (src/img/amigaa.svg).
+const amigaaLogo = (A, h = 56) => `<img class="prod-logo" src="${A('img/amigaa.svg')}" alt="Amigaa" width="${Math.round(h * 969 / 296)}" height="${h}">`
 
 const oneErpModules = [
   ['coin', 'Accounting', 'Billing, expense tracking and a real-time view of your finances.'],
@@ -133,11 +138,11 @@ const home = {
     return `<section class="hero">
   <div class="wrap hero-in">
     <div class="hero-copy">
-      <p class="kicker">Amigaa by IOXET Labs</p>
+      <p class="prod-mark">${amigaaLogo(c.A)}<span>by IOXET Labs</span></p>
       <h1>An AI chatbot that answers your customers and captures leads.</h1>
-      <p class="lead">Build it without writing code. Deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.</p>
+      <p class="lead">Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.</p>
       <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a><a class="btn btn-ghost" href="${L('#how')}">How it works</a></div>
-      <p class="fine">${maybe(F.amigaaTrial, 'Trial or pilot offer, e.g. "Free 30-day pilot"')}</p>
+      <p class="fine">${maybe(F.amigaaTrial, 'Trial offer, e.g. "Free 15-day trial"')}</p>
     </div>
     ${mock()}
   </div>
@@ -156,7 +161,7 @@ const home = {
 
 <section class="sec sec-tint" id="how">
   <div class="wrap">
-    <div class="head"><h2>How it works</h2><p>Build once, deploy everywhere, and never miss a lead.</p></div>
+    <div class="head"><h2>How it works</h2><p>Four simple steps from idea to live chatbot. Build once, deploy everywhere, and never miss a lead.</p></div>
     <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
   </div>
 </section>
@@ -185,12 +190,12 @@ ${useCases(c)}
 
 <section class="sec sec-tint" id="pricing">
   <div class="wrap">
-    <div class="head"><h2>Pricing</h2><p>Choose a plan that fits your team, and top up when you need more.</p></div>
+    <div class="head"><h2>Pricing</h2><p>Choose a plan that fits your team. Try Amigaa free before you pay.</p></div>
     <div class="plans">
       <article class="plan plan-main">
-        <h3>Amigaa</h3>
+        <h3 class="plan-logo">${amigaaLogo(c.A, 40)}</h3>
         <p class="price">${maybe(F.amigaaPricing, 'Amigaa price, e.g. "From NPR X per month"', (v) => c.esc(v)) || 'Plans for every size'}</p>
-        <ul><li>Subscription plans for your team</li><li>Top up credits any time without changing your plan</li><li>Enterprise: custom pricing for your needs</li>${maybe(F.amigaaTrial, 'Trial or pilot offer', (v) => `<li>${c.esc(v)}</li>`)}</ul>
+        <ul>${maybe(F.amigaaTrial, 'Trial offer', (v) => `<li>${c.esc(v)}</li>`)}<li>Pay yearly and get 2 months free</li><li>Enterprise: a custom plan for large organisations, with unlimited volume and priority support</li></ul>
         <a class="btn" href="${L('contact/#demo')}">Book a demo</a>
         <p class="fine"><a href="${L('roi-calculator/')}">Compare it with your staff costs</a></p>
       </article>
@@ -434,7 +439,7 @@ const howItWorks = () => `<section class="sec">
   </div>
 </section>`
 const EXTRAS = {
-  amigaa: { hero: mock, after: howItWorks, cta },
+  amigaa: { hero: mock, after: howItWorks, cta, logo: (A) => amigaaLogo(A, 64) },
 }
 
 const offerCta = (o, { L, esc }) => `<section class="cta">
@@ -473,8 +478,8 @@ function offeringPage(o) {
         o.externalUrl ? ext(esc(o.externalUrl), `Visit ${esc(hostOf(o.externalUrl))}`, 'btn btn-ghost') : '',
       ].join('')
       const copy = `<div class="hero-copy${x.hero ? '' : ' narrow'}">
-      <p class="kicker">${product ? 'Product' : 'Service'}</p>
-      <h1>${esc(o.name)}</h1>
+      ${x.logo ? `<h1 class="prod-mark">${x.logo(c.A)}</h1>` : `<p class="kicker">${product ? 'Product' : 'Service'}</p>
+      <h1>${esc(o.name)}</h1>`}
       <p class="lead">${esc(o.oneLiner)}</p>
       <div class="actions">${buttons}</div>
       ${o.trial ? `<p class="fine">${esc(o.trial)}</p>` : ''}

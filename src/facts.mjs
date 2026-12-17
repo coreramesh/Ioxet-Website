@@ -4,7 +4,7 @@
 // build refuses to run while a required one is missing (see scripts/build.mjs).
 //
 // Sources, for the record: contact details from the live ioxet.com contact page and footer
-// (15 Dec 2026); Amigaa wording from the amigaa.com build; Amigaa price confirmed by Ramesh
+// (15 Dec 2026); Amigaa wording, trial and logo from amigaa.com (17 Dec 2026); Amigaa price confirmed by Ramesh
 // (15 Dec 2026); OneERP links from oneerpx.com; team from the old site's team list.
 import { readFileSync } from 'node:fs'
 import { normalize, mainLocation, contactsOf, placeOf } from '../backend/lib/company.mjs'
