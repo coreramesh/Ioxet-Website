@@ -53,6 +53,8 @@ body {
   counter-reset: sec;
 }
 img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
 a { color: var(--accent-d); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--ink); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
@@ -83,8 +85,17 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .mob nav a:not(.btn) { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
 .mob nav .btn { margin-top: 12px; }
 @media (max-width: 900px) {
-  .main, .desk { display: none; }
-  .mob { display: block; }
+  .main { display: none; }
+  .mob { display: block; margin-left: 0; }
+  .top-in { gap: 12px; }
+  .brand { margin-right: auto; min-width: 0; }
+  .top-in .desk { min-height: 38px; padding: 0 14px; font-size: 14px; white-space: nowrap; flex: none; }
+  .mob summary { margin-right: -10px; }
+}
+@media (max-width: 420px) {
+  .wrap { padding: 0 16px; }
+  .top .brand img { height: 26px; }
+  .top-in { gap: 8px; }
 }
 
 /* A thin row of small monospaced labels under the header, like the index line of a catalogue. */
@@ -312,7 +323,15 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .loc p b { color: var(--ink); }
 .loc .ci-group { padding: 12px 0 0; border: 0; }
 .loc .ci-h { font-size: 11.5px; margin: 0; }
-@media (max-width: 900px) { .contact-split { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+@media (max-width: 900px) {
+  .contact-split { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .contact-split .contact-form { order: -1; }
+}
+@media (max-width: 560px) {
+  .contact-form.plan { padding: 22px 18px; border-radius: 18px; box-shadow: 0 16px 32px -28px rgba(31, 34, 38, .45); }
+  .contact-form h2 { font-size: 1.6rem; }
+  .contact-form .btn { align-self: stretch; }
+}
 
 /* Motion: the site is static by choice. Only hover feedback, and none for people who ask for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
