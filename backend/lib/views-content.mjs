@@ -3,12 +3,14 @@ import { esc } from './http.mjs'
 import { shell, csrfField, noteHtml, formatTime as fmt } from './views.mjs'
 import { SECTIONS, PRODUCTS, MAX_USE_CASES } from './content.mjs'
 import { COUNTRIES, STATES, GROUPS, TYPES, SOCIALS, MAX_LOCATIONS, placeOf, normalize } from './company.mjs'
+import { ICONS, iconSvg } from './icons.mjs'
+import { MAX_STATS, MAX_VALUES } from './about.mjs'
 
 const back = '<p class="small"><a href="/content">← Site content</a></p>'
 const wrap = (o, body) => shell({ ...o, active: 'content', body })
 const errOf = (errors) => (k) => (errors?.[k] ? `<span class="err">${esc(errors[k])}</span>` : '')
 
-export function contentHome({ user, session, counts, configured, state, changes, problems, canPublish, last, deploy, note }) {
+export function contentHome({ user, session, counts, configured, state, changes, problems, canPublish, canAbout, last, deploy, note }) {
   if (!configured) {
     return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: company, locations, contact details, products, prices, use cases and the team.</p></div></div>
 ${noteHtml(note)}
@@ -28,6 +30,7 @@ ${noteHtml(note)}
     ['company', 'Company and locations', nl ? `${draft.generalName || 'No name'}: ${nl} location${nl === 1 ? '' : 's'}` : 'No location yet'],
     ['contacts', 'Emails and phones', nc ? `${nc} contact${nc === 1 ? '' : 's'}` : 'None yet'],
     ['social', 'Social media', ns ? `${ns} link${ns === 1 ? '' : 's'}` : 'None yet'],
+    ...(canAbout ? [['about', 'About page', draft.about ? 'Edited here' : 'Shows the standard text']] : []),
     ['amigaa', 'Amigaa', draft.amigaaPricing || 'No price yet'],
     ['oneerp', 'OneERP', draft.oneErpPricing || 'No price yet'],
     ['use-cases', 'Use cases', filledCases ? `${filledCases} shown on the site` : 'None yet: the section is hidden'],
@@ -233,4 +236,83 @@ ${rows.map(row).join('\n')}
 <p class="small muted">Fill in an empty row to add one. Each link has to be on the platform's own site.</p>
 <div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content">Cancel</a></div>
 </form></section>`)
+}
+
+// ---------- About page (admins only) ----------
+
+// A row's icon: the current one, and a grid of all icons to pick from (radio buttons, no script).
+function iconPicker(name, current, label) {
+  return `<details class="ipk"><summary><span class="ipk-cur">${current ? iconSvg(current) : '<span class="small muted">No icon</span>'}</span><span class="small">Change icon</span></summary>
+<div class="ipick" role="radiogroup" aria-label="${esc(label)}">
+<label title="No icon"><input type="radio" name="${name}" value=""${current ? '' : ' checked'}><span class="small muted">None</span></label>
+${Object.entries(ICONS).map(([k, v]) => `<label title="${esc(v.label)}"><input type="radio" name="${name}" value="${k}"${k === current ? ' checked' : ''}>${v.svg}<span class="vh">${esc(v.label)}</span></label>`).join('')}
+</div></details>`
+}
+
+function pictureField(k, label, image, pending, err) {
+  return `<div class="fld"><label for="${k}_image">${esc(label)} <span class="opt">optional</span></label>
+    ${image ? `<p class="small">${pending.has(image) ? `<img class="pic" src="/content/photo/${encodeURIComponent(image)}" alt="" width="160" height="100"> New picture, not published yet.` : 'Has a picture on the site. Choose a new one below to replace it.'}</p>` : ''}
+    <input id="${k}_image" name="${k}_image" type="file" accept="image/webp,image/jpeg,image/png">
+    <small>Landscape, about 1600 by 1000 pixels; the site shows it at 16:10. WebP, JPEG or PNG, up to 1 MB.</small>${err(`${k}_image`)}
+    ${image ? `<label class="check"><input type="checkbox" name="${k}_no_image" value="1"> Remove the picture</label>` : ''}</div>`
+}
+
+export function aboutPage({ user, session, counts, about, edited, errors, pending, note }) {
+  const err = errOf(errors)
+  const a = about
+  const text = (k, label, v, max, hint = '', opt = false) => `<div class="fld"><label for="${k}">${esc(label)}${opt ? ' <span class="opt">optional</span>' : ''}</label><input id="${k}" name="${k}" type="text" maxlength="${max}" value="${esc(v || '')}">${hint ? `<small>${esc(hint)}</small>` : ''}${err(k)}</div>`
+  const long = (k, label, v, max, rows = 3, hint = '') => `<div class="fld"><label for="${k}">${esc(label)}</label><textarea id="${k}" name="${k}" rows="${rows}" maxlength="${max}">${esc(v || '')}</textarea>${hint ? `<small>${esc(hint)}</small>` : ''}${err(k)}</div>`
+
+  const stats = Array.from({ length: MAX_STATS }, (_, i) => a.stats[i] || {})
+  const statRow = (x, i) => `<fieldset class="choice arow"><legend>Stat ${i + 1}</legend>
+  <div class="arow-in">${iconPicker(`st${i}_icon`, x.icon, `Icon for stat ${i + 1}`)}
+  <div class="grid2">
+    <div class="fld"><label for="st${i}_label">Header</label><input id="st${i}_label" name="st${i}_label" type="text" maxlength="40" value="${esc(x.label || '')}"><small>e.g. Founded</small></div>
+    <div class="fld"><label for="st${i}_value">Content</label><input id="st${i}_value" name="st${i}_value" type="text" maxlength="24" value="${esc(x.value || '')}"><small>e.g. 2025</small></div>
+  </div></div>
+  ${x.label || x.value ? `<label class="check"><input type="checkbox" name="st${i}_remove" value="1"> Remove this stat</label>` : ''}
+  ${err(`st${x.row ?? i}`)}
+</fieldset>`
+
+  const items = a.values.items || []
+  const vrows = Math.min(items.length + 2, MAX_VALUES)
+  const valueRows = Array.from({ length: vrows }, (_, i) => items[i] || {})
+  const valueRow = (x, i) => `<fieldset class="choice arow"><legend>${x.title ? esc(x.title) : 'Add a value'}</legend>
+  <div class="arow-in">${iconPicker(`va${i}_icon`, x.icon, `Icon for value ${i + 1}`)}
+  <div class="stack">
+    <div class="fld"><label for="va${i}_title">Title</label><input id="va${i}_title" name="va${i}_title" type="text" maxlength="60" value="${esc(x.title || '')}"></div>
+    <div class="fld"><label for="va${i}_text">Text</label><textarea id="va${i}_text" name="va${i}_text" rows="2" maxlength="300">${esc(x.text || '')}</textarea></div>
+  </div></div>
+  ${x.title || x.text ? `<label class="check"><input type="checkbox" name="va${i}_remove" value="1"> Remove this value</label>` : ''}
+  ${err(`va${x.row ?? i}`)}
+</fieldset>`
+
+  return wrap({ title: 'About page', user, session, counts }, `<div class="head"><div>${back}<h1>About page</h1><p class="muted">Only admins can change this page. ${edited === false ? 'It shows the standard text now; saving here makes this the page\'s own text.' : ''}</p></div></div>
+${noteHtml(note)}
+<form class="stack wide" method="post" action="/content/about" enctype="multipart/form-data">${csrfField(session)}<input type="hidden" name="vrows" value="${vrows}">
+<section class="box"><h2>Top section</h2><div class="stack">
+  ${text('hero_kicker', 'Small label above the heading', a.hero.kicker, 40, 'e.g. About', true)}
+  ${text('hero_heading', 'Heading', a.hero.heading, 120)}
+  ${long('hero_lead', 'Introduction', a.hero.lead, 500, 3)}
+</div></section>
+<section class="box"><h2>Stats</h2><p class="muted small">Up to ${MAX_STATS}, shown in this order under the top section. Leave a row empty to leave it out. These no longer follow "Year founded" and "Team size" from Company and locations once you save here.</p>
+<div class="stack wide">${stats.map(statRow).join('\n')}</div></section>
+<section class="box"><h2>Mission</h2><div class="stack">
+  ${text('mission_heading', 'Heading', a.mission.heading, 120)}
+  ${long('mission_text', 'Text', a.mission.text, 600, 3)}
+  ${pictureField('mission', 'Picture', a.mission.image, pending, err)}
+</div></section>
+<section class="box"><h2>Vision</h2><div class="stack">
+  ${text('vision_heading', 'Heading', a.vision.heading, 120)}
+  ${long('vision_text', 'Text', a.vision.text, 600, 3)}
+  ${pictureField('vision', 'Picture', a.vision.image, pending, err)}
+</div></section>
+<section class="box"><h2>Core values</h2><div class="stack">
+  ${text('values_heading', 'Section heading', a.values.heading, 120)}
+  ${long('values_intro', 'Section introduction', a.values.intro, 300, 2)}
+  <p class="muted small">Up to ${MAX_VALUES} values. Fill in an empty one to add it; save, and more empty ones appear.</p>
+  <div class="stack wide">${valueRows.map(valueRow).join('\n')}</div>
+</div></section>
+<div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content">Cancel</a></div>
+</form>`)
 }

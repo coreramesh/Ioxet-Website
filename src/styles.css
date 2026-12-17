@@ -190,6 +190,15 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .stats div { border-top: 1px solid var(--ink); padding-top: 16px; }
 .stats dt { color: var(--muted); font: 500 12.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .stats dd { margin: 10px 0 0; font-size: clamp(2.2rem, 4.6vw, 3.2rem); font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+.stats .si { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-l); color: var(--accent-d); margin-bottom: 14px; }
+.stats .si svg { width: 22px; height: 22px; }
+@media (min-width: 901px) {
+  .stats.n1 { grid-template-columns: minmax(0, 1fr); max-width: 300px; }
+  .stats.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 640px; }
+  .stats.n3, .stats.n5, .stats.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 36px; }
+}
+.mv.has-img { align-items: start; }
+.mv-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--r); border: 1px solid var(--line); margin-bottom: 24px; background: var(--paper); }
 .prose p { color: var(--muted); }
 .prose b { color: var(--ink); }
 

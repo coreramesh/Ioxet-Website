@@ -2,26 +2,13 @@
 // is IOXET's own earlier product copy, rewritten, and still needs a final read by the team.
 
 import { contactAside, locationCards } from './contact-parts.mjs'
+import { ICONS } from '../backend/lib/icons.mjs'
 
 const ext = (href, label, cls = '') =>
   `<a class="${cls}" href="${href}" rel="noopener noreferrer">${label}</a>`
 
-// Icons are inline SVG with presentation attributes only, so the strict CSP needs no exceptions.
-const icon = {
-  doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
-  flow: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 15l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  ops: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  people: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  box: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 7.5 12 12l9-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-  cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.8L21 8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.5" fill="currentColor"/><circle cx="17" cy="19.5" r="1.5" fill="currentColor"/></svg>',
-  shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
-  spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-}
+// Icons live in backend/lib/icons.mjs, shared with the admin's icon picker.
+const icon = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.svg]))
 
 const cards = (items) =>
   items.map(([ic, h, p]) => `<article class="card"><span class="ic">${icon[ic]}</span><h3>${h}</h3><p>${p}</p></article>`).join('')
@@ -258,50 +245,41 @@ const about = {
   path: 'about/',
   title: 'About IOXET Labs',
   description: 'IOXET Labs is an AI-first software company in Lalitpur, Nepal, founded in 2025. It makes Amigaa and OneERP.',
-  body: ({ F, maybe, esc, PREVIEW, L, A }) => `<section class="hero hero-sm">
+  body: ({ F, maybe, esc, PREVIEW, L, A }) => {
+    const a = F.about
+    const ic = (k) => (k && icon[k] ? `<span class="ic">${icon[k]}</span>` : '')
+    const mv = (k, label) => {
+      const p = a[k]
+      return `<article class="mv-item">${p.image ? `<img class="mv-img" src="${A('img/about/' + p.image)}" alt="" width="800" height="500" loading="lazy">` : ''}<p class="kicker">${label}</p><h2>${esc(p.heading)}</h2><p>${esc(p.text)}</p></article>`
+    }
+    return `<section class="hero hero-sm">
   <div class="wrap">
     <div class="hero-copy narrow">
-      <p class="kicker">About</p>
-      <h1>We build software that does real work.</h1>
-      <p class="lead">${esc(F.company)} is an AI-first product company in ${esc(F.city)}. We make two products: Amigaa, for AI chatbots that answer customers and capture leads, and OneERP, for running the whole business in one place.</p>
+      ${a.hero.kicker ? `<p class="kicker">${esc(a.hero.kicker)}</p>` : ''}
+      <h1>${esc(a.hero.heading)}</h1>
+      <p class="lead">${esc(a.hero.lead)}</p>
     </div>
   </div>
 </section>
-<section class="sec">
+${a.stats.length ? `<section class="sec">
   <div class="wrap">
-    <dl class="stats">
-      <div><dt>Founded</dt><dd>${esc(F.founded)}</dd></div>
-      <div><dt>Team</dt><dd>${esc(F.teamSize)}</dd></div>
-      <div><dt>Products</dt><dd>2</dd></div>
-      <div><dt>Based in</dt><dd>Lalitpur</dd></div>
+    <dl class="stats n${a.stats.length}">
+      ${a.stats.map((x) => `<div><dt>${x.icon ? `<span class="si">${icon[x.icon] || ''}</span>` : ''}${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('\n      ')}
     </dl>
   </div>
-</section>
+</section>` : ''}
 <section class="sec sec-tint">
-  <div class="wrap split-in">
-    <div>
-      <p class="kicker">Our mission</p>
-      <h2>Empowering businesses with software that does the work</h2>
-      <p>To give businesses products that drive growth, make work easier for their people and create lasting value.</p>
-    </div>
-    <div>
-      <p class="kicker">Our vision</p>
-      <h2>Shaping how businesses run</h2>
-      <p>To be known as a leading product company that shapes how businesses operate and connect with their customers.</p>
-    </div>
+  <div class="wrap split-in mv${a.mission.image || a.vision.image ? ' has-img' : ''}">
+    ${mv('mission', 'Our mission')}
+    ${mv('vision', 'Our vision')}
   </div>
 </section>
-<section class="sec">
+${a.values.items.length ? `<section class="sec">
   <div class="wrap">
-    <div class="head"><h2>Our core values</h2><p>These guide how we build our products and how we work with our customers and each other.</p></div>
-    <div class="grid-caps">${cards([
-      ['spark', 'Innovation', 'We keep exploring new technology so our products get better with every release.'],
-      ['shield', 'Quality', 'Our products have to be reliable, fast and safe with your data.'],
-      ['people', 'Collaboration', 'We work closely with our customers and build what they actually need.'],
-      ['flow', 'Growth', 'We keep learning and improving, for our team and for the businesses that use our products.'],
-    ])}</div>
+    <div class="head"><h2>${esc(a.values.heading)}</h2>${a.values.intro ? `<p>${esc(a.values.intro)}</p>` : ''}</div>
+    <div class="grid-caps">${a.values.items.map((v) => `<article class="card">${ic(v.icon)}<h3>${esc(v.title)}</h3><p>${esc(v.text)}</p></article>`).join('')}</div>
   </div>
-</section>
+</section>` : ''}
 ${
   F.team || PREVIEW
     ? `<section class="sec"><div class="wrap"><div class="head"><h2>Leadership team</h2></div>${
@@ -311,7 +289,8 @@ ${
       }</div></section>`
     : ''
 }
-<section class="sec"><div class="wrap"><p class="more"><a href="${L('contact/')}">Get in touch →</a></p></div></section>`,
+<section class="sec"><div class="wrap"><p class="more"><a href="${L('contact/')}">Get in touch →</a></p></div></section>`
+  },
 }
 
 const services = {

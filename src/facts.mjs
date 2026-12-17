@@ -8,6 +8,7 @@
 // (15 Dec 2026); OneERP links from oneerpx.com; team from the old site's team list.
 import { readFileSync } from 'node:fs'
 import { normalize, mainLocation, contactsOf, placeOf } from '../backend/lib/company.mjs'
+import { aboutOf } from '../backend/lib/about.mjs'
 
 // The admin and this build read company and contact details the same way (backend/lib/company.mjs),
 // including content written before locations, contacts and social links existed.
@@ -25,4 +26,6 @@ export const facts = {
   city: main ? placeOf(main) : null,
   address: main?.address || null,
   email: generalEmail || null,
+  // The About page as edited in the admin, or its standard text (backend/lib/about.mjs).
+  about: aboutOf(content),
 }

@@ -3,6 +3,7 @@
 // to the repository's main branch in one commit, and the usual GitHub deploy rebuilds the site.
 // The GitHub key lives only in /etc/ioxet-admin/env (GITHUB_TOKEN) and is never shown.
 import { companyChanges, companyProblems } from './company.mjs'
+import { aboutChanges, aboutProblems, aboutImages, isAboutImage, IMAGE_DIR } from './about.mjs'
 
 // Company and contact (general info, locations, contacts, social media) has its own forms: see company.mjs.
 // The simple sections: one form each. `required` fields must be filled before Publish,
@@ -43,6 +44,10 @@ export const MAX_TEAM = 30
 export const PHOTO_DIR = 'src/img/team'
 export const CONTENT_PATH = 'content/site.json'
 export const PHOTO_MAX = 600 * 1024
+// Where a picture goes in the repository: About pictures have their own folder (about.mjs).
+export const photoPath = (name) => `${isAboutImage(name) ? IMAGE_DIR : PHOTO_DIR}/${name}`
+// Every picture the draft uses, team photos and About pictures.
+export const usedPhotos = (draft) => [...(draft.team || []).map((m) => m.photo), ...aboutImages(draft)].filter(Boolean)
 
 const blank = (v) => v == null || String(v).trim() === ''
 const clean = (v, max = 500) => (blank(v) ? null : String(v).replace(/\r\n?/g, '\n').trim().slice(0, max))
@@ -121,6 +126,7 @@ export function changes(base, draft) {
   const out = []
   if (!base || !draft) return out
   out.push(...companyChanges(base, draft))
+  out.push(...aboutChanges(base, draft))
   for (const s of Object.values(SECTIONS)) {
     for (const f of s.fields) if (JSON.stringify(base[f.k] ?? null) !== JSON.stringify(draft[f.k] ?? null)) out.push(`${s.title}: ${f.label}`)
   }
@@ -144,6 +150,7 @@ export function problems(draft, photoNames) {
   const out = [...companyProblems(draft)]
   for (const s of Object.values(SECTIONS)) for (const f of s.fields) if (f.required && blank(draft[f.k])) out.push(`${s.title}: ${f.label} is empty.`)
   for (const m of draft.team || []) if (m.photo && !photoNames.has(m.photo)) out.push(`Team: the photo for ${m.name} is missing. Upload it again.`)
+  out.push(...aboutProblems(draft, photoNames))
   return out
 }
 
@@ -186,12 +193,22 @@ export function gitHub({ token, repo, branch = 'main', fetchImpl = fetch, api = 
   return {
     branch,
     repo,
-    // The live content and the names of the team photos already in the repository.
+    // The live content and the names of the pictures already in the repository
+    // (team photos, and About pictures once that folder exists).
     async load() {
       const sha = await head()
       const file = await fileAt(sha, CONTENT_PATH)
-      const dir = await call('GET', `/contents/${PHOTO_DIR}?ref=${sha}`)
-      return { content: JSON.parse(file.text), blobSha: file.sha, photos: (dir || []).map((d) => d.name) }
+      const list = async (dir) => {
+        try {
+          const r = await call('GET', `/contents/${dir}?ref=${sha}`)
+          return Array.isArray(r) ? r.map((d) => d.name) : []
+        } catch (e) {
+          if (e.status === 404) return []
+          throw e
+        }
+      }
+      const photos = [...(await list(PHOTO_DIR)), ...(await list(IMAGE_DIR)).filter(isAboutImage)]
+      return { content: JSON.parse(file.text), blobSha: file.sha, photos }
     },
     // One commit with the content file and new photos. Refuses if the content file changed on
     // GitHub since `baseBlobSha` was loaded, so nobody's edit there is overwritten.
@@ -204,7 +221,7 @@ export function gitHub({ token, repo, branch = 'main', fetchImpl = fetch, api = 
       const entries = [{ path: CONTENT_PATH, mode: '100644', type: 'blob', sha: (await call('POST', '/git/blobs', { content: text, encoding: 'utf-8' })).sha }]
       for (const p of photos) {
         const blob = await call('POST', '/git/blobs', { content: Buffer.from(p.data).toString('base64'), encoding: 'base64' })
-        entries.push({ path: `${PHOTO_DIR}/${p.name}`, mode: '100644', type: 'blob', sha: blob.sha })
+        entries.push({ path: photoPath(p.name), mode: '100644', type: 'blob', sha: blob.sha })
       }
       const tree = await call('POST', '/git/trees', { base_tree: commit.tree.sha, tree: entries })
       const made = await call('POST', '/git/commits', { message, tree: tree.sha, parents: [parent] })

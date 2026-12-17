@@ -14,6 +14,7 @@ import * as VP from './views-pages.mjs'
 import * as CP from './clientpages.mjs'
 import * as C from './content.mjs'
 import * as CO from './company.mjs'
+import * as AB from './about.mjs'
 import * as VC from './views-content.mjs'
 
 const STATIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'static')
@@ -35,6 +36,7 @@ const CAN = {
   importPages: ['admin'],
   content: ['admin', 'editor'],
   publishContent: ['admin'],
+  about: ['admin'],
 }
 
 const sha = (s) => createHash('sha256').update(s).digest('hex')
@@ -568,7 +570,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
         }
       }
     }
-    html(res, status, VC.contentHome({ ...ctx, counts: counts(ctx.user), configured: !!gh, state, changes, problems, canPublish: CAN.publishContent.includes(ctx.user.role), last, deploy, note }))
+    html(res, status, VC.contentHome({ ...ctx, counts: counts(ctx.user), configured: !!gh, state, changes, problems, canPublish: CAN.publishContent.includes(ctx.user.role), canAbout: CAN.about.includes(ctx.user.role), last, deploy, note }))
   }
 
   async function contentLoad(req, res, ctx) {
@@ -607,7 +609,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     const pending = pendingPhotos()
     const problems = C.problems(draft, new Set([...JSON.parse(state.repo_photos), ...pending]))
     if (problems.length) return contentHomePage(res, ctx, { kind: 'bad', text: 'Not published. Fix the points listed below first.' }, 400)
-    const used = new Set((draft.team || []).map((m) => m.photo).filter((p) => p && pending.has(p)))
+    const used = new Set(C.usedPhotos(draft).filter((p) => pending.has(p)))
     const photos = [...used].map((name) => db.prepare('SELECT name, data FROM content_photos WHERE name = ?').get(name))
     const summary = changes.slice(0, 6).join('; ') + (changes.length > 6 ? `; and ${changes.length - 6} more` : '')
     let done
@@ -745,6 +747,43 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     html(res, 200, VC.teamPage({ ...ctx, counts: counts(ctx.user), team, pending: pendingPhotos(), note: { kind: 'ok', text: `${member.name}: draft saved.` } }))
   }
 
+  // The About page (about.mjs): admins only. One form, with an optional picture each for mission and vision.
+  async function aboutPost(req, res, ctx) {
+    checkOrigin(req)
+    const { fields, files } = await C.readMultipart(req, 3 * 1024 * 1024, HttpError)
+    checkCsrf(fields, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = C.normalize(JSON.parse(state.draft))
+    const now0 = AB.aboutOf(draft)
+    const images = {}
+    const fileErrors = {}
+    const uploads = {}
+    for (const k of ['mission', 'vision']) {
+      images[k] = fields[`${k}_no_image`] === '1' ? null : now0[k]?.image || null
+      const file = files[`${k}_image`]
+      if (!file) continue
+      const kind = C.photoType(file.data)
+      if (!kind) fileErrors[`${k}_image`] = 'Use a WebP, JPEG or PNG picture.'
+      else if (file.data.length > AB.IMAGE_MAX) fileErrors[`${k}_image`] = 'The picture is larger than 1 MB. Make it smaller and try again.'
+      else uploads[k] = { kind, data: file.data }
+    }
+    const { about, shown, errors } = AB.readAbout(fields, images)
+    Object.assign(errors, fileErrors)
+    if (Object.keys(errors).length) {
+      // Show what was typed, with the pictures as they were before this form.
+      const keep = { ...shown, mission: { ...shown.mission, image: now0.mission?.image || null }, vision: { ...shown.vision, image: now0.vision?.image || null } }
+      return html(res, 400, VC.aboutPage({ ...ctx, counts: counts(ctx.user), about: keep, errors, pending: pendingPhotos(), note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }))
+    }
+    for (const [k, u] of Object.entries(uploads)) {
+      const name = `about_${k}-${randomBytes(3).toString('hex')}.${u.kind.ext}`
+      db.prepare('INSERT INTO content_photos (name, type, data, created_at, created_by) VALUES (?, ?, ?, ?, ?)').run(name, u.kind.type, u.data, now(), ctx.user.id)
+      about[k].image = name
+    }
+    saveDraft({ ...draft, about }, ctx.user)
+    contentHomePage(res, ctx, { kind: 'ok', text: 'About page: draft saved.' })
+  }
+
   async function teamMove(req, res, ctx, index, how) {
     checkOrigin(req)
     const form = await readForm(req)
@@ -778,7 +817,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       allow('publishContent')
       return contentPublish(req, res, ctx)
     }
-    let m = path.match(/^\/content\/photo\/([a-z0-9-]+\.(?:webp|jpg|png))$/)
+    let m = path.match(/^\/content\/photo\/([a-z0-9_-]+\.(?:webp|jpg|png))$/)
     if (m && method === 'GET') {
       const p = db.prepare('SELECT type, data FROM content_photos WHERE name = ?').get(m[1])
       if (!p) return html(res, 404, V.notFoundPage())
@@ -791,6 +830,11 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       if (method === 'POST') return companyPost(req, res, ctx)
       const { generalName, description, founded, teamSize, hours } = draft
       return html(res, 200, VC.companyPage({ ...ctx, counts: counts(ctx.user), values: { generalName, description, founded, teamSize, hours }, locations: draft.locations }))
+    }
+    if (path === '/content/about') {
+      allow('about')
+      if (method === 'POST') return aboutPost(req, res, ctx)
+      return html(res, 200, VC.aboutPage({ ...ctx, counts: counts(ctx.user), about: AB.aboutOf(draft), edited: !!draft.about, pending: pendingPhotos() }))
     }
     if (path === '/content/contacts') {
       if (method === 'POST') return contactsPost(req, res, ctx)

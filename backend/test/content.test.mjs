@@ -309,6 +309,68 @@ test('team: add with a photo, refuse a non-picture, reorder and remove', async (
   assert.equal(draft().team[0].photo, 'asha.webp', 'saving without a new photo keeps the current one')
 })
 
+test('about page: admins only; text, stats with icons, values and pictures', async () => {
+  let r = await editor.go('/content/about')
+  assert.equal(r.status, 403, 'editors cannot change the About page')
+  r = await editor.go('/content')
+  assert.doesNotMatch(r.text, /href="\/content\/about"/)
+
+  admin = await signIn('ramesh')
+  r = await admin.go('/content')
+  assert.match(r.text, /About page/)
+  assert.match(r.text, /Shows the standard text/)
+  r = await admin.go('/content/about')
+  assert.equal(r.status, 200)
+  assert.match(r.text, /We build software that does real work\./)
+  assert.match(r.text, /value="Founded"/)
+  assert.match(r.text, /name="st0_icon" value="calendar" checked/, 'the standard stats come with icons')
+  const csrf = admin.csrf(r.text)
+  const form = {
+    csrf, vrows: '6',
+    hero_kicker: 'About', hero_heading: 'Software that works.', hero_lead: 'We make Amigaa and OneERP.',
+    st0_icon: 'calendar', st0_label: 'Founded', st0_value: '2025',
+    st1_icon: '<svg onload=x>', st1_label: 'Team', st1_value: '13+',
+    st2_icon: 'globe', st2_label: 'Customers', st2_value: '',
+    mission_heading: 'Our mission', mission_text: 'Make work easier.',
+    vision_heading: 'Our vision', vision_text: 'Lead the way.',
+    values_heading: 'Our core values', values_intro: '',
+    va0_icon: 'heart', va0_title: 'Care', va0_text: 'We care.',
+    va3_icon: 'star', va3_title: 'Quality', va3_text: '',
+    mission_image: { filename: 'evil.png', data: Buffer.from('<svg/>') },
+  }
+  r = await admin.go('/content/about', { multipart: form })
+  assert.equal(r.status, 400)
+  assert.match(r.text, /WebP, JPEG or PNG/)
+  assert.match(r.text, /Fill in both the header and the content/)
+  assert.match(r.text, /Fill in both the title and the text/)
+  assert.equal(draft().about, undefined, 'nothing saved')
+
+  form.st2_value = '40+'
+  form.va3_text = 'We test everything.'
+  form.mission_image = { filename: 'm.png', data: PNG }
+  r = await admin.go('/content/about', { multipart: form })
+  assert.equal(r.status, 200)
+  const a = draft().about
+  assert.equal(a.hero.heading, 'Software that works.')
+  assert.deepEqual(a.stats.map((x) => [x.icon, x.label, x.value]), [['calendar', 'Founded', '2025'], [null, 'Team', '13+'], ['globe', 'Customers', '40+']], 'an unknown icon is dropped, never stored')
+  assert.deepEqual(a.values.items.map((x) => x.title), ['Care', 'Quality'])
+  assert.match(a.mission.image, /^about_mission-[0-9a-f]{6}\.png$/)
+  assert.equal(a.vision.image, null)
+  r = await admin.go(`/content/photo/${a.mission.image}`)
+  assert.equal(r.headers['content-type'], 'image/png')
+  r = await admin.go('/content')
+  assert.match(r.text, /About: top section/)
+  assert.match(r.text, /About: mission/)
+
+  // Saving again without a picture keeps it; ticking Remove drops it.
+  r = await admin.go('/content/about', { multipart: { ...form, mission_image: '' } })
+  assert.equal(draft().about.mission.image, a.mission.image)
+  const tooMany = { ...form, mission_image: '' }
+  for (let i = 0; i < 9; i++) Object.assign(tooMany, { [`st${i}_label`]: `L${i}`, [`st${i}_value`]: `${i}` })
+  r = await admin.go('/content/about', { multipart: tooMany })
+  assert.equal(draft().about.stats.length, 6, 'at most six stats')
+})
+
 test('an admin publishes everything in one commit to main', async () => {
   admin = await signIn('ramesh')
   let r = await admin.go('/content')
@@ -326,6 +388,9 @@ test('an admin publishes everything in one commit to main', async () => {
   assert.equal(live.description, 'AI products from Nepal.')
   assert.equal(live.team[1].photo, photo)
   assert.ok(gh.files.has(`src/img/team/${photo}`), 'the new photo is in the same commit')
+  const about = live.about
+  assert.equal(about.hero.heading, 'Software that works.')
+  assert.ok(gh.files.has(`src/img/about/${about.mission.image}`), 'the About picture goes in its own folder')
   assert.match(gh.commits.get(gh.head).message, /^Site content: .*Contacts: emails and phones/)
   assert.match(gh.commits.get(gh.head).message, /by ramesh\.$/)
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM content_photos').get().n, 0)
