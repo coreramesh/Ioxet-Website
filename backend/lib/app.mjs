@@ -13,6 +13,7 @@ import * as V from './views.mjs'
 import * as VP from './views-pages.mjs'
 import * as CP from './clientpages.mjs'
 import * as C from './content.mjs'
+import * as CO from './company.mjs'
 import * as VC from './views-content.mjs'
 
 const STATIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'static')
@@ -555,7 +556,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     const state = contentState()
     let changes = [], problems = [], last = null, deploy = null
     if (state) {
-      const base = JSON.parse(state.base), draft = JSON.parse(state.draft)
+      const base = C.normalize(JSON.parse(state.base)), draft = C.normalize(JSON.parse(state.draft))
       changes = C.changes(base, draft)
       problems = C.problems(draft, new Set([...JSON.parse(state.repo_photos), ...pendingPhotos()]))
       last = db.prepare('SELECT * FROM content_publishes ORDER BY id DESC LIMIT 1').get() || null
@@ -576,7 +577,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     checkCsrf(form, ctx.session)
     if (!gh) return redirect(res, '/content')
     const state = contentState()
-    if (state && C.changes(JSON.parse(state.base), JSON.parse(state.draft)).length && form.confirm !== 'yes') return redirect(res, '/content')
+    if (state && C.changes(C.normalize(JSON.parse(state.base)), C.normalize(JSON.parse(state.draft))).length && form.confirm !== 'yes') return redirect(res, '/content')
     let live
     try {
       live = await gh.load()
@@ -600,7 +601,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     checkCsrf(form, ctx.session)
     const state = contentState()
     if (!gh || !state) return redirect(res, '/content')
-    const base = JSON.parse(state.base), draft = JSON.parse(state.draft)
+    const base = C.normalize(JSON.parse(state.base)), draft = C.normalize(JSON.parse(state.draft))
     const changes = C.changes(base, draft)
     if (!changes.length) return contentHomePage(res, ctx, { kind: 'ok', text: 'Nothing to publish: the draft matches what is live.' })
     const pending = pendingPhotos()
@@ -642,8 +643,60 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     if (Object.keys(errors).length) {
       return html(res, 400, VC.sectionPage({ ...ctx, counts: counts(ctx.user), key, values, errors, note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }))
     }
-    saveDraft({ ...JSON.parse(state.draft), ...values }, ctx.user)
+    saveDraft({ ...C.normalize(JSON.parse(state.draft)), ...values }, ctx.user)
     contentHomePage(res, ctx, { kind: 'ok', text: `${C.SECTIONS[key].title}: draft saved.` })
+  }
+
+  // Company and locations, emails and phones, social media (company.mjs).
+  async function companyPost(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req, 128 * 1024)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const count = Math.min(Math.max(parseInt(form.count, 10) || 0, 0), CO.MAX_LOCATIONS)
+    const { values, shown, errors } = CO.readCompany(form, count)
+    if (Object.keys(errors).length) {
+      const page = { ...ctx, counts: counts(ctx.user), values, locations: shown, errors, note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }
+      return html(res, 400, VC.companyPage(page))
+    }
+    const draft = C.normalize(JSON.parse(state.draft))
+    const ids = new Set(values.locations.map((l) => l.id))
+    const contacts = draft.contacts.map((x) => (x.at && !ids.has(x.at) ? { ...x, at: null } : x))
+    saveDraft({ ...draft, ...values, contacts }, ctx.user)
+    contentHomePage(res, ctx, { kind: 'ok', text: 'Company and locations: draft saved.' })
+  }
+
+  async function contactsPost(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req, 64 * 1024)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = C.normalize(JSON.parse(state.draft))
+    const rows = Math.min(Math.max(parseInt(form.rows, 10) || 0, 0), CO.MAX_CONTACTS + 3)
+    const { list, errors } = CO.readContacts(form, rows, draft.locations.map((l) => l.id))
+    if (Object.keys(errors).length) {
+      return html(res, 400, VC.contactsPage({ ...ctx, counts: counts(ctx.user), list, locations: draft.locations, errors, note: { kind: 'bad', text: 'Not saved. Check the rows marked below.' } }))
+    }
+    saveDraft({ ...draft, contacts: list }, ctx.user)
+    contentHomePage(res, ctx, { kind: 'ok', text: 'Emails and phones: draft saved.' })
+  }
+
+  async function socialsPost(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req, 64 * 1024)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = C.normalize(JSON.parse(state.draft))
+    const rows = Math.min(Math.max(parseInt(form.rows, 10) || 0, 0), CO.MAX_SOCIALS + 3)
+    const { list, errors } = CO.readSocials(form, rows)
+    if (Object.keys(errors).length) {
+      return html(res, 400, VC.socialsPage({ ...ctx, counts: counts(ctx.user), list, errors, note: { kind: 'bad', text: 'Not saved. Check the links marked below.' } }))
+    }
+    saveDraft({ ...draft, socials: list }, ctx.user)
+    contentHomePage(res, ctx, { kind: 'ok', text: 'Social media: draft saved.' })
   }
 
   async function useCasesPost(req, res, ctx) {
@@ -656,7 +709,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     if (Object.keys(errors).length) {
       return html(res, 400, VC.useCasesPage({ ...ctx, counts: counts(ctx.user), list, errors, note: { kind: 'bad', text: 'Not saved. Check the use cases marked below.' } }))
     }
-    saveDraft({ ...JSON.parse(state.draft), useCases: list }, ctx.user)
+    saveDraft({ ...C.normalize(JSON.parse(state.draft)), useCases: list }, ctx.user)
     contentHomePage(res, ctx, { kind: 'ok', text: 'Use cases: draft saved.' })
   }
 
@@ -666,7 +719,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     checkCsrf(fields, ctx.session)
     const state = contentState()
     if (!state) return redirect(res, '/content')
-    const draft = JSON.parse(state.draft)
+    const draft = C.normalize(JSON.parse(state.draft))
     const team = draft.team || []
     if (index != null && !team[index]) return html(res, 404, V.notFoundPage())
     const old = index != null ? team[index] : {}
@@ -698,7 +751,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     checkCsrf(form, ctx.session)
     const state = contentState()
     if (!state) return redirect(res, '/content')
-    const draft = JSON.parse(state.draft)
+    const draft = C.normalize(JSON.parse(state.draft))
     const team = draft.team || []
     if (!team[index]) return html(res, 404, V.notFoundPage())
     let note
@@ -733,8 +786,21 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     }
     const state = contentState()
     if (!state) return redirect(res, '/content')
-    const draft = JSON.parse(state.draft)
-    m = path.match(/^\/content\/(company|amigaa|oneerp)$/)
+    const draft = C.normalize(JSON.parse(state.draft))
+    if (path === '/content/company') {
+      if (method === 'POST') return companyPost(req, res, ctx)
+      const { generalName, description, founded, teamSize, hours } = draft
+      return html(res, 200, VC.companyPage({ ...ctx, counts: counts(ctx.user), values: { generalName, description, founded, teamSize, hours }, locations: draft.locations }))
+    }
+    if (path === '/content/contacts') {
+      if (method === 'POST') return contactsPost(req, res, ctx)
+      return html(res, 200, VC.contactsPage({ ...ctx, counts: counts(ctx.user), list: draft.contacts, locations: draft.locations }))
+    }
+    if (path === '/content/social') {
+      if (method === 'POST') return socialsPost(req, res, ctx)
+      return html(res, 200, VC.socialsPage({ ...ctx, counts: counts(ctx.user), list: draft.socials }))
+    }
+    m = path.match(/^\/content\/(amigaa|oneerp)$/)
     if (m) {
       if (method === 'POST') return sectionPost(req, res, ctx, m[1])
       return html(res, 200, VC.sectionPage({ ...ctx, counts: counts(ctx.user), key: m[1], values: draft }))

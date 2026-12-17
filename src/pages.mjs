@@ -1,6 +1,8 @@
 // Page content for www.ioxet.com. Facts come from src/facts.mjs; wording marked draft()
 // is IOXET's own earlier product copy, rewritten, and still needs a final read by the team.
 
+import { contactAside, locationCards } from './contact-parts.mjs'
+
 const ext = (href, label, cls = '') =>
   `<a class="${cls}" href="${href}" rel="noopener noreferrer">${label}</a>`
 
@@ -47,13 +49,6 @@ const oneErpModules = [
   ['ops', 'Operations', 'Day-to-day processes, with custom reports and dashboards.'],
   ['spark', 'AI and insights', 'AI built into every module, according to oneerpx.com.'],
 ]
-
-const escT = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-// One link per number when the phone field holds several, split on commas, slashes or semicolons.
-export function telLinks(value, sep = ', ') {
-  return String(value).split(/[,;/]/).map((n) => n.trim()).filter(Boolean)
-    .map((n) => `<a href="tel:${escT(n.replace(/[^+\d]/g, ''))}">${escT(n)}</a>`).join(sep)
-}
 
 function mock() {
   return `<figure class="mock" aria-label="Illustration of an Amigaa chatbot answering a customer">
@@ -369,7 +364,8 @@ const contact = {
   </div>
 </section>
 <section class="sec">
-  <div class="wrap split-in">
+  <div class="wrap contact-split">
+    ${contactAside(F)}
     <form class="plan plan-main contact-form" id="demo" method="${method}" action="${action}">
       <h2>Book a demo or ask a question</h2>
       <div class="fld-row">
@@ -389,15 +385,9 @@ const contact = {
       <button class="btn" type="submit">Send message</button>
       <p class="small-print">We use your details only to reply to you.${has(F.email) ? ` You can also email <a href="mailto:${esc(F.email)}">${esc(F.email)}</a>.` : ''}</p>
     </form>
-    <dl class="facts">
-      <div><dt>Email</dt><dd>${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : need(F.email, 'Contact email')}</dd></div>
-      ${maybe(F.phone, 'Phone number', (v) => telLinks(v)).replace(/^(.+)$/s, '<div><dt>Phone</dt><dd>$1</dd></div>')}
-      <div><dt>Office</dt><dd>${maybe(F.address, 'Street address') ? maybe(F.address, 'Street address') + '<br>' : ''}${esc(F.city)}</dd></div>
-      ${maybe(F.hours, 'Office hours', (v) => esc(v)).replace(/^(.+)$/s, '<div><dt>Hours</dt><dd>$1</dd></div>')}
-      ${[['LinkedIn', F.linkedin], ['Facebook', F.facebook], ['X', F.x]].filter(([, u]) => has(u)).length ? `<div><dt>Follow us</dt><dd>${[['LinkedIn', F.linkedin], ['Facebook', F.facebook], ['X', F.x]].filter(([, u]) => has(u)).map(([n, u]) => `<a href="${esc(u)}" rel="noopener noreferrer">${n}</a>`).join(' · ')}</dd></div>` : ''}
-    </dl>
   </div>
-</section>`
+</section>
+${locationCards(F)}`
   },
 }
 

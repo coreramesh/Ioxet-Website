@@ -7,7 +7,8 @@ import { dirname, join, relative, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { facts as F } from '../src/facts.mjs'
-import { pages, telLinks } from '../src/pages.mjs'
+import { pages } from '../src/pages.mjs'
+import { footerContact } from '../src/contact-parts.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PREVIEW = process.env.PREVIEW === '1'
@@ -19,7 +20,7 @@ if (!/^\/([a-z0-9-]+\/)*$/.test(BASE)) {
   process.exit(1)
 }
 const SUBPATH = BASE !== '/'
-const out = join(root, PREVIEW ? 'dist-preview' : 'dist')
+const out = process.env.OUT_DIR || join(root, PREVIEW ? 'dist-preview' : 'dist')
 
 const missing = new Map() // label -> required?
 
@@ -131,7 +132,7 @@ ${page.body(ctx)}
   <div class="wrap foot-in">
     <div class="foot-brand">
       <img src="${A('img/ioxet-labs-white.svg')}" alt="IOXET Labs" width="199" height="36">
-      <p>${esc(F.company)} builds AI and business software in ${esc(F.city)}.</p>
+      <p>${has(F.description) ? esc(F.description) : `${esc(F.company)} builds AI and business software in ${esc(F.city)}.`}</p>
     </div>
     <div>
       <h2>Products</h2>
@@ -146,11 +147,7 @@ ${page.body(ctx)}
     </div>
     <div>
       <h2>Get in touch</h2>
-      ${has(F.email) ? `<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>` : `<span>${need(F.email, 'Contact email')}</span>`}
-      ${maybe(F.linkedin, 'LinkedIn page link', (v) => `<a href="${esc(v)}" rel="noopener noreferrer">LinkedIn</a>`)}
-      ${has(F.phone) ? telLinks(F.phone, '') : ''}
-      ${has(F.facebook) ? `<a href="${esc(F.facebook)}" rel="noopener noreferrer">Facebook</a>` : ''}
-      ${has(F.x) ? `<a href="${esc(F.x)}" rel="noopener noreferrer">X</a>` : ''}
+      ${has(F.email) ? footerContact(F, L) : `<span>${need(F.email, 'Contact email')}</span>`}
     </div>
   </div>
   <div class="wrap foot-base">© ${new Date().getFullYear()} ${esc(F.company)}</div>

@@ -175,8 +175,22 @@ pages['content-start.html'] = (await b.go('/content')).text
 await b.go('/content/load', { form: { csrf: b.csrf(pages['content-start.html']) } })
 const uc = await b.go('/content/use-cases')
 await b.go('/content/use-cases', { form: { csrf: b.csrf(uc.text), product0: 'Amigaa', who0: 'Sample customer', automated0: 'Sample: answers delivery and price questions on Messenger', result0: 'Sample result, to be replaced with a real one' } })
+// A sample second office, so the location screens show more than one.
+const co = await b.go('/content/company')
+const coForm = {}
+for (const m of co.text.matchAll(/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g)) coForm[m[1]] = m[2].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+for (const m of co.text.matchAll(/<select[^>]*name="([^"]+)"[^>]*>[\s\S]*?<\/select>/g)) {
+  const sel = m[0].match(/<option value="([^"]*)" selected>/)
+  if (sel) coForm[m[1]] = sel[1]
+}
+const n = Number(coForm.count)
+Object.assign(coForm, { csrf: b.csrf(co.text), main: '0', [`loc${n}_legalName`]: 'Sample Company Inc.', [`loc${n}_name`]: 'Sample US office', [`loc${n}_country`]: 'United States', [`loc${n}_state`]: 'Delaware', [`loc${n}_city`]: 'Wilmington' })
+const saved = await b.go('/content/company', { form: coForm })
+if (saved.status !== 200) throw new Error('sample location was not saved')
 pages['content.html'] = (await b.go('/content')).text
 pages['content-company.html'] = (await b.go('/content/company')).text
+pages['content-contacts.html'] = (await b.go('/content/contacts')).text
+pages['content-social.html'] = (await b.go('/content/social')).text
 pages['content-amigaa.html'] = (await b.go('/content/amigaa')).text
 pages['content-oneerp.html'] = (await b.go('/content/oneerp')).text
 pages['content-use-cases.html'] = (await b.go('/content/use-cases')).text
@@ -207,7 +221,7 @@ const LINKS = {
   '/account': 'account.html', '/account/password': 'password.html',
   '/account/authenticator': 'authenticator.html', '/activity': 'activity.html',
   '/pages': 'pages.html', '/pages/new': 'page-new.html',
-  '/content': 'content.html', '/content/company': 'content-company.html', '/content/amigaa': 'content-amigaa.html',
+  '/content': 'content.html', '/content/company': 'content-company.html', '/content/contacts': 'content-contacts.html', '/content/social': 'content-social.html', '/content/amigaa': 'content-amigaa.html',
   '/content/oneerp': 'content-oneerp.html', '/content/use-cases': 'content-use-cases.html', '/content/team': 'content-team.html',
   '/content/team/new': 'content-member.html',
 }
@@ -223,7 +237,7 @@ const link = (path) => {
 const BANNER = '<div class="preview-banner">Preview with sample data. Pages: ' +
   [['index.html', 'Overview'], ['messages.html', 'Messages'], ['message.html', 'One message'], ['users.html', 'Users'],
     ['user.html', 'One user'], ['pages.html', 'Client pages'], ['page.html', 'One page'], ['page-code.html', 'New code'],
-    ['unlock.html', 'Code form (visitor)'], ['content.html', 'Site content'], ['content-team.html', 'Team'],
+    ['unlock.html', 'Code form (visitor)'], ['content.html', 'Site content'], ['content-company.html', 'Company'], ['content-contacts.html', 'Emails and phones'], ['content-social.html', 'Social media'], ['content-team.html', 'Team'],
     ['content-published.html', 'After Publish'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
     ['first-password.html', 'First sign-in'], ['authenticator.html', 'Authenticator']]
     .map(([f, n]) => `<a href="${f}">${n}</a>`).join(' · ') +

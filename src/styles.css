@@ -215,6 +215,12 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .foot a:hover { color: #fff; }
 .foot-brand img { display: block; height: 36px; width: auto; margin-bottom: 14px; }
 .foot-brand p { max-width: 34ch; }
+.foot .foot-name { display: block; color: #fff; font-weight: 700; padding: 4px 0; }
+.foot .foot-locs { margin: 0; padding: 4px 0; }
+.foot .foot-locs a { display: inline; padding: 0; }
+.foot .foot-locs .sep { display: inline; padding: 0 10px; color: #8f97a1; }
+.foot .socials { margin-top: 12px; }
+.foot a.soc { display: inline-grid; padding: 0; }
 .foot-base { margin-top: 48px; padding-top: 20px; border-top: 1px solid #3a3e44; font: 500 12px/1.4 var(--mono); letter-spacing: .04em; color: #8f97a1; }
 
 @media (max-width: 900px) {
@@ -270,6 +276,34 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .calc-dl div { grid-template-columns: minmax(0, 1fr) auto; }
 .calc-dl dd { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 @media (max-width: 900px) { .calc { grid-template-columns: 1fr; } .calc-out { position: static; } }
+
+/* Contact: details to the left of the form, each office in its own card under it */
+.contact-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+.contact-info h2 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); margin-bottom: 18px; }
+.ci-group { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.contact-info h2 + .ci-group { border-top: 1px solid var(--ink); }
+.ci-h { font: 500 12.5px/1.9 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+.ci-group a { display: block; color: var(--ink); overflow-wrap: anywhere; padding: 2px 0; }
+.ci-group a:hover { color: var(--accent); }
+.ci-group p { margin: 0; color: var(--ink); }
+.socials { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.soc { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 99px; border: 1px solid #454a51; color: #d3d7dd; }
+.soc svg { display: block; fill: currentColor; }
+.soc:hover { border-color: var(--accent); color: #fff; background: var(--accent); }
+.socials-dark .soc, .ci-group a.soc { display: inline-grid; padding: 0; border-color: var(--clay); color: var(--ink); }
+.ci-group a.soc:hover { color: #fff; }
+.sec-locs { padding-top: 0; }
+.locs-title { font-size: clamp(1.4rem, 2.4vw, 1.75rem); padding-top: 18px; border-top: 1px solid var(--ink); margin-bottom: 24px; }
+.locs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.loc { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 26px; scroll-margin-top: 96px; }
+.loc:target { border-color: var(--accent); }
+.loc-tag { font: 500 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+.loc h3 { margin-bottom: 10px; }
+.loc p { margin: 0 0 6px; color: var(--muted); }
+.loc p b { color: var(--ink); }
+.loc .ci-group { padding: 12px 0 0; border: 0; }
+.loc .ci-h { font-size: 11.5px; margin: 0; }
+@media (max-width: 900px) { .contact-split { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
 
 /* Motion: the site is static by choice. Only hover feedback, and none for people who ask for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {

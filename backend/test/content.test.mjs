@@ -6,7 +6,7 @@ import { openDb } from '../lib/db.mjs'
 import { createApp, readConfig } from '../lib/app.mjs'
 import { hashPassword } from '../lib/passwords.mjs'
 import { codeAt, stepNow, newSecret } from '../lib/totp.mjs'
-import { changes, readMultipart, photoType } from '../lib/content.mjs'
+import { changes, readMultipart, photoType, normalize } from '../lib/content.mjs'
 
 const ADMIN = 'http://admin.test'
 let server, plainServer, port, plainPort, db, clock
@@ -166,7 +166,13 @@ test('helpers: picture types, change lists and multipart forms', async () => {
   assert.equal(photoType(Buffer.from('RIFF0000WEBPVP8 ')).ext, 'webp')
   assert.equal(photoType(Buffer.from([0xff, 0xd8, 0xff, 0xe0])).ext, 'jpg')
   assert.equal(photoType(Buffer.from('<svg onload=alert(1)>')), null)
-  assert.deepEqual(changes(START, { ...START, phone: '+977-2' }), ['Company and contact: Phone'])
+  const moved = normalize(START)
+  assert.deepEqual(moved.contacts, [{ type: 'email', group: 'general', value: 'hello@ioxet.com', at: null }, { type: 'phone', group: 'general', value: '+977-1', at: null }])
+  assert.deepEqual(moved.locations.map((l) => [l.city, l.country, l.address, l.main]), [['Lalitpur', 'Nepal', 'Office', true]])
+  assert.equal(moved.phone, undefined, 'the old flat fields are dropped')
+  assert.deepEqual(changes(START, moved), [], 'reading old content in the new shape is not a change')
+  moved.contacts[1] = { ...moved.contacts[1], value: '+977-9800000002' }
+  assert.deepEqual(changes(START, moved), ['Contacts: emails and phones'])
   assert.deepEqual(changes(START, { ...START, team: [START.team[1], START.team[0]] }), ['Team: new order'])
   assert.deepEqual(changes(START, { ...START, team: [START.team[0]] }), ['Team: removed Bina Two'])
 
@@ -200,17 +206,64 @@ test('an editor loads the live content and saves drafts', async () => {
   assert.match(r.text, /No unpublished changes/)
   assert.equal(draft().phone, '+977-1')
 
-  r = await editor.go('/content/company')
+  r = await editor.go('/content/contacts')
   const csrf = editor.csrf(r.text)
-  r = await editor.go('/content/company', { form: { csrf, email: '', phone: '+977-2' } })
-  assert.equal(r.status, 400, 'the contact email is required')
-  r = await editor.go('/content/company', { form: { csrf, email: 'hello@ioxet.com', phone: '+977-2', linkedin: 'javascript:alert(1)' } })
-  assert.equal(r.status, 400, 'links must be https')
-  r = await editor.go('/content/company', { form: { csrf, email: 'hello@ioxet.com', phone: '+977-2', address: 'Office', city: 'Lalitpur, Nepal', founded: '2025', teamSize: '13+' } })
+  assert.match(r.text, /value="\+977-1"/)
+  r = await editor.go('/content/contacts', { form: { csrf, rows: '5', c0_type: 'email', c0_group: 'general', c0_value: 'not an email' } })
+  assert.equal(r.status, 400, 'emails are checked')
+  r = await editor.go('/content/contacts', { form: { csrf, rows: '5', c0_type: 'phone', c0_group: 'general', c0_value: 'call me' } })
+  assert.equal(r.status, 400, 'phones are checked')
+  r = await editor.go('/content/contacts', { form: { csrf, rows: '5', c0_type: 'email', c0_group: 'general', c0_value: 'hello@ioxet.com', c1_type: 'phone', c1_group: 'general', c1_value: '+977-9800000002', c2_type: 'email', c2_group: 'sales', c2_value: 'Sales@IOXET.com', c3_type: 'phone', c3_group: 'support', c3_value: '+977-9800000009', c3_remove: '1' } })
   assert.equal(r.status, 200)
+  assert.deepEqual(draft().contacts, [
+    { type: 'email', group: 'general', value: 'hello@ioxet.com', at: null },
+    { type: 'phone', group: 'general', value: '+977-9800000002', at: null },
+    { type: 'email', group: 'sales', value: 'sales@ioxet.com', at: null },
+  ])
+  assert.equal(draft().phone, undefined, 'saving moves the draft to the new shape')
   assert.match(r.text, /1 unpublished change/)
-  assert.match(r.text, /Company and contact: Phone/)
+  assert.match(r.text, /Contacts: emails and phones/)
   assert.doesNotMatch(r.text, /Publish to ioxet.com/, 'editors do not publish')
+
+  r = await editor.go('/content/contacts', { form: { csrf, rows: '1' } })
+  assert.match(r.text, /Contacts: add at least one email/, 'with no email the site cannot be published')
+  r = await editor.go('/content/contacts', { form: { csrf, rows: '3', c0_type: 'email', c0_group: 'general', c0_value: 'hello@ioxet.com', c1_type: 'phone', c1_group: 'general', c1_value: '+977-9800000002', c2_type: 'email', c2_group: 'sales', c2_value: 'sales@ioxet.com' } })
+
+  r = await editor.go('/content/company')
+  assert.match(r.text, /<option value="Nepal" selected>Nepal<\/option>/)
+  const base = { csrf, count: '1', generalName: 'IOXET', founded: '2025', teamSize: '13+', main: '0', loc0_id: 'l1', loc0_legalName: 'IOXET Labs Pvt. Ltd.', loc0_country: 'Nepal', loc0_city: 'Lalitpur', loc0_address: 'Office' }
+  r = await editor.go('/content/company', { form: { ...base, loc0_state: 'California' } })
+  assert.equal(r.status, 400, "a US state isn't a province of Nepal")
+  assert.match(r.text, /province of Nepal/)
+  r = await editor.go('/content/company', { form: { ...base, generalName: '' } })
+  assert.equal(r.status, 400, 'the general name is needed')
+  r = await editor.go('/content/company', { form: { ...base, loc0_state: 'Bagmati', description: 'AI products from Nepal.', loc1_legalName: 'IOXET Inc.', loc1_name: 'US office', loc1_country: 'United States', loc1_state: 'Delaware', loc1_city: 'Wilmington', loc1_zip: '19801' } })
+  assert.equal(r.status, 200)
+  let locs = draft().locations
+  assert.deepEqual(locs.map((l) => [l.city, l.state, l.main]), [['Lalitpur', 'Bagmati', true], ['Wilmington', 'Delaware', false]])
+  assert.equal(draft().description, 'AI products from Nepal.')
+  assert.match(locs[1].id, /^[a-z0-9]{2,12}$/)
+
+  r = await editor.go('/content/contacts')
+  assert.match(r.text, /All locations/)
+  r = await editor.go('/content/contacts', { form: { csrf, rows: '4', c0_type: 'email', c0_group: 'general', c0_value: 'hello@ioxet.com', c1_type: 'phone', c1_group: 'general', c1_value: '+977-9800000002', c2_type: 'email', c2_group: 'sales', c2_value: 'sales@ioxet.com', c3_type: 'phone', c3_group: 'sales', c3_value: '+1 302 555 0100', c3_at: locs[1].id } })
+  assert.equal(draft().contacts[3].at, locs[1].id)
+  r = await editor.go('/content/company', { form: { ...base, count: '2', loc0_state: 'Bagmati', description: 'AI products from Nepal.', loc1_id: locs[1].id, loc1_legalName: 'IOXET Inc.', loc1_country: 'United States', loc1_city: 'Wilmington', loc1_remove: '1' } })
+  assert.equal(r.status, 200)
+  assert.equal(draft().locations.length, 1)
+  assert.equal(draft().contacts[3].at, null, "a removed location's contacts move to all locations")
+  r = await editor.go('/content/contacts', { form: { csrf, rows: '3', c0_type: 'email', c0_group: 'general', c0_value: 'hello@ioxet.com', c1_type: 'phone', c1_group: 'general', c1_value: '+977-9800000002', c2_type: 'email', c2_group: 'sales', c2_value: 'sales@ioxet.com' } })
+
+  r = await editor.go('/content/social')
+  assert.match(r.text, /X \(Twitter\)/)
+  r = await editor.go('/content/social', { form: { csrf, rows: '3', s0_platform: 'linkedin', s0_url: 'javascript:alert(1)' } })
+  assert.equal(r.status, 400, 'links must be https')
+  r = await editor.go('/content/social', { form: { csrf, rows: '3', s0_platform: 'linkedin', s0_url: 'https://linkedin.com.evil.example/x' } })
+  assert.equal(r.status, 400, "a link must be on the platform's own site")
+  assert.match(r.text, /isn&#39;t a LinkedIn address|isn't a LinkedIn address/)
+  r = await editor.go('/content/social', { form: { csrf, rows: '3', s0_platform: 'linkedin', s0_url: 'https://www.linkedin.com/company/ioxet/', s1_platform: 'github', s1_url: 'https://github.com/ioxet' } })
+  assert.equal(r.status, 200)
+  assert.deepEqual(draft().socials, [{ platform: 'linkedin', url: 'https://www.linkedin.com/company/ioxet/' }, { platform: 'github', url: 'https://github.com/ioxet' }])
   r = await editor.go('/content/publish', { form: { csrf } })
   assert.equal(r.status, 403)
 
@@ -268,10 +321,12 @@ test('an admin publishes everything in one commit to main', async () => {
   assert.match(r.text, /ioxet.com is updated/)
 
   const live = JSON.parse(gh.blobs.get(gh.files.get('content/site.json')))
-  assert.equal(live.phone, '+977-2')
+  assert.equal(live.contacts[1].value, '+977-9800000002')
+  assert.equal(live.phone, undefined, 'the published file has the new shape')
+  assert.equal(live.description, 'AI products from Nepal.')
   assert.equal(live.team[1].photo, photo)
   assert.ok(gh.files.has(`src/img/team/${photo}`), 'the new photo is in the same commit')
-  assert.match(gh.commits.get(gh.head).message, /^Site content: .*Phone/)
+  assert.match(gh.commits.get(gh.head).message, /^Site content: .*Contacts: emails and phones/)
   assert.match(gh.commits.get(gh.head).message, /by ramesh\.$/)
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM content_photos').get().n, 0)
 
@@ -282,9 +337,9 @@ test('an admin publishes everything in one commit to main', async () => {
 
 test('a change made on GitHub meanwhile is never overwritten', async () => {
   gh.put('content/site.json', JSON.stringify({ ...START, phone: 'changed on GitHub' }, null, 2))
-  let r = await admin.go('/content/company')
+  let r = await admin.go('/content/contacts')
   const csrf = admin.csrf(r.text)
-  await admin.go('/content/company', { form: { csrf, email: 'hello@ioxet.com', phone: '+977-3' } })
+  await admin.go('/content/contacts', { form: { csrf, rows: '2', c0_type: 'email', c0_group: 'general', c0_value: 'hello@ioxet.com', c1_type: 'phone', c1_group: 'general', c1_value: '+977-9800000003' } })
   const head = gh.head
   r = await admin.go('/content/publish', { form: { csrf } })
   assert.equal(r.status, 502)
@@ -293,7 +348,7 @@ test('a change made on GitHub meanwhile is never overwritten', async () => {
 
   r = await admin.go('/content/load', { form: { csrf } })
   assert.equal(r.location, '/content', 'loading again needs a tick while there are changes')
-  assert.equal(draft().phone, '+977-3')
+  assert.equal(draft().contacts[1].value, '+977-9800000003')
   r = await admin.go('/content/load', { form: { csrf, confirm: 'yes' } })
   assert.match(r.text, /No unpublished changes/)
   assert.equal(draft().phone, 'changed on GitHub')

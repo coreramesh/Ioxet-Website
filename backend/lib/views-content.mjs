@@ -2,6 +2,7 @@
 import { esc } from './http.mjs'
 import { shell, csrfField, noteHtml, formatTime as fmt } from './views.mjs'
 import { SECTIONS, PRODUCTS, MAX_USE_CASES } from './content.mjs'
+import { COUNTRIES, STATES, GROUPS, TYPES, SOCIALS, MAX_LOCATIONS, placeOf, normalize } from './company.mjs'
 
 const back = '<p class="small"><a href="/content">← Site content</a></p>'
 const wrap = (o, body) => shell({ ...o, active: 'content', body })
@@ -9,21 +10,24 @@ const errOf = (errors) => (k) => (errors?.[k] ? `<span class="err">${esc(errors[
 
 export function contentHome({ user, session, counts, configured, state, changes, problems, canPublish, last, deploy, note }) {
   if (!configured) {
-    return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: contact details, products, prices, use cases and the team.</p></div></div>
+    return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: company, locations, contact details, products, prices, use cases and the team.</p></div></div>
 ${noteHtml(note)}
 <section class="box"><h2>Publishing isn't set up yet</h2>
 <p>The admin needs a GitHub key that can update the website's repository. It goes in the server's settings file, never here. The steps are in BACKEND.md under "Step 3".</p></section>`)
   }
   if (!state) {
-    return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: contact details, products, prices, use cases and the team.</p></div></div>
+    return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: company, locations, contact details, products, prices, use cases and the team.</p></div></div>
 ${noteHtml(note)}
 <section class="box"><h2>Start editing</h2><p>This reads the content that is live on ioxet.com now, so your changes start from it.</p>
 <form method="post" action="/content/load">${csrfField(session)}<button class="btn" type="submit">Load the live content</button></form></section>`)
   }
-  const draft = JSON.parse(state.draft)
+  const draft = normalize(JSON.parse(state.draft))
+  const nl = draft.locations.length, nc = draft.contacts.length, ns = draft.socials.length
   const filledCases = (draft.useCases || []).filter((u) => u.automated && u.result).length
   const tiles = [
-    ['company', SECTIONS.company.title, draft.email || 'No email yet'],
+    ['company', 'Company and locations', nl ? `${draft.generalName || 'No name'}: ${nl} location${nl === 1 ? '' : 's'}` : 'No location yet'],
+    ['contacts', 'Emails and phones', nc ? `${nc} contact${nc === 1 ? '' : 's'}` : 'None yet'],
+    ['social', 'Social media', ns ? `${ns} link${ns === 1 ? '' : 's'}` : 'None yet'],
     ['amigaa', 'Amigaa', draft.amigaaPricing || 'No price yet'],
     ['oneerp', 'OneERP', draft.oneErpPricing || 'No price yet'],
     ['use-cases', 'Use cases', filledCases ? `${filledCases} shown on the site` : 'None yet: the section is hidden'],
@@ -129,4 +133,104 @@ ${noteHtml(note)}
 </form></section>
 ${isNew ? '' : `<section class="box"><h2>Remove</h2><p class="muted small">Takes ${esc(m.name || 'them')} off the About page when the change is published.</p>
 <form method="post" action="/content/team/${index}/remove">${csrfField(session)}<button class="btn danger sm" type="submit">Remove from the team</button></form></section>`}`)
+}
+
+// ---------- company and contact ----------
+
+const opt = (value, label, current) => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}</option>`
+const stateOptions = (current) => `<option value="">—</option>${Object.entries(STATES).map(([country, list]) =>
+  `<optgroup label="${esc(country)}">${list.map((s) => opt(s, s, current)).join('')}</optgroup>`).join('')}`
+
+function locationFieldset(l, i, isNew, errors) {
+  const n = `loc${i}`
+  const listed = l.country && STATES[l.country]
+  return `<fieldset class="choice loc${l.main ? ' main' : ''}"><legend>${isNew ? 'Add a location' : esc(l.name || l.city || `Location ${i + 1}`)}</legend>
+  <input type="hidden" name="${n}_id" value="${esc(l.id || '')}">
+  ${isNew ? '<p class="small muted">Leave this empty unless you are adding a location.</p>' : ''}
+  <div class="grid2">
+    <div class="fld"><label for="${n}_legalName">Legal company name</label><input id="${n}_legalName" name="${n}_legalName" type="text" maxlength="120" value="${esc(l.legalName || '')}"><small>e.g. IOXET Labs Pvt. Ltd.</small></div>
+    <div class="fld"><label for="${n}_name">Name <span class="opt">optional</span></label><input id="${n}_name" name="${n}_name" type="text" maxlength="80" value="${esc(l.name || '')}"><small>e.g. Corporate Office</small></div>
+  </div>
+  <div class="grid2">
+    <div class="fld"><label for="${n}_country">Country</label><select id="${n}_country" name="${n}_country"><option value="">Choose a country</option>${COUNTRIES.map((c) => opt(c, c, l.country)).join('')}</select></div>
+    <div class="fld"><label for="${n}_city">City</label><input id="${n}_city" name="${n}_city" type="text" maxlength="80" value="${esc(l.city || '')}"></div>
+  </div>
+  <div class="grid2">
+    <div class="fld"><label for="${n}_state">State or province <span class="opt">Nepal and the US</span></label><select id="${n}_state" name="${n}_state">${stateOptions(listed ? l.state : null)}</select></div>
+    <div class="fld"><label for="${n}_stateOther">State or region <span class="opt">other countries</span></label><input id="${n}_stateOther" name="${n}_stateOther" type="text" maxlength="80" value="${esc(listed ? (l.stateOther || '') : (l.state || l.stateOther || ''))}"></div>
+  </div>
+  <div class="grid2">
+    <div class="fld"><label for="${n}_address">Address <span class="opt">optional</span></label><input id="${n}_address" name="${n}_address" type="text" maxlength="200" value="${esc(l.address || '')}"><small>Street and area, e.g. Hattiban, Lalitpur-15</small></div>
+    <div class="fld"><label for="${n}_zip">Zip or postal code <span class="opt">optional</span></label><input id="${n}_zip" name="${n}_zip" type="text" maxlength="20" value="${esc(l.zip || '')}"></div>
+  </div>
+  <div class="marks">
+    <label class="check"><input type="radio" name="main" value="${i}"${l.main ? ' checked' : ''}> Main location</label>
+    ${isNew ? '' : `<label class="check"><input type="checkbox" name="${n}_remove" value="1"${l.remove ? ' checked' : ''}> Remove this location</label>`}
+  </div>
+  ${errors?.[n] ? `<span class="err">${esc(errors[n])}</span>` : ''}
+</fieldset>`
+}
+
+export function companyPage({ user, session, counts, values, locations, errors, note }) {
+  const err = errOf(errors)
+  const v = values || {}
+  const field = (k, label, hint, max = 80) => `<div class="fld"><label for="${k}">${esc(label)}</label><input id="${k}" name="${k}" type="text" maxlength="${max}" value="${esc(v[k] || '')}">${hint ? `<small>${esc(hint)}</small>` : ''}${err(k)}</div>`
+  const n = locations.length
+  return wrap({ title: 'Company and locations', user, session, counts }, `<div class="head"><div>${back}<h1>Company and locations</h1><p class="muted">Shown in the footer of every page, on About and on Contact.</p></div></div>
+${noteHtml(note)}
+<form class="stack wide" method="post" action="/content/company">${csrfField(session)}<input type="hidden" name="count" value="${n}">
+<section class="box"><h2>General info</h2><div class="stack">
+  <div class="grid2">${field('generalName', 'General name', 'e.g. IOXET. The footer shows it when there is more than one location.')}${field('founded', 'Year founded', '', 20)}</div>
+  <div class="fld"><label for="description">Brief description <span class="opt">optional</span></label><textarea id="description" name="description" rows="3" maxlength="400">${esc(v.description || '')}</textarea><small>Shown in the footer under the logo. One or two sentences.</small></div>
+  <div class="grid2">${field('teamSize', 'Team size', 'As shown on About, e.g. 13+', 20)}${field('hours', 'Office hours', 'e.g. Sunday to Friday, 9 AM to 6 PM', 120)}</div>
+</div></section>
+<section class="box"><h2>Locations</h2><p class="muted small">The main location comes first on the site. With one location the footer shows its legal name and city; with more, it shows the general name and each city, linked to the Contact page.</p>
+${err('locations')}
+<div class="stack wide">${locations.map((l, i) => locationFieldset(l, i, false, errors)).join('\n')}
+${n < MAX_LOCATIONS ? locationFieldset({}, n, true, errors) : ''}</div></section>
+<div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content">Cancel</a></div>
+</form>`)
+}
+
+const BLANK_ROWS = 3
+
+export function contactsPage({ user, session, counts, list, locations, errors, note }) {
+  const rows = [...list, ...Array.from({ length: BLANK_ROWS }, () => ({}))]
+  const many = locations.length > 1
+  const row = (x, i) => `<div class="crow">
+  <label class="vh" for="c${i}_type">Type</label><select id="c${i}_type" name="c${i}_type">${Object.entries(TYPES).map(([k, l]) => opt(k, l, x.type)).join('')}</select>
+  <label class="vh" for="c${i}_group">Group</label><select id="c${i}_group" name="c${i}_group">${Object.entries(GROUPS).map(([k, l]) => opt(k, l, x.group)).join('')}</select>
+  <label class="vh" for="c${i}_value">Email or phone</label><input id="c${i}_value" name="c${i}_value" type="text" maxlength="120" value="${esc(x.value || '')}"${x.value ? '' : ' placeholder="Add an email or phone"'}>
+  ${many ? `<label class="vh" for="c${i}_at">Location</label><select id="c${i}_at" name="c${i}_at">${opt('', 'All locations', x.at || '')}${locations.map((l) => opt(l.id, l.name || placeOf(l), x.at)).join('')}</select>` : '<span class="muted small">All locations</span>'}
+  ${x.value ? `<label class="check"><input type="checkbox" name="c${i}_remove" value="1"> Remove</label>` : '<span></span>'}
+  ${errors?.[i] != null ? `<span class="err">${esc(errors[i])}</span>` : ''}
+</div>`
+  return wrap({ title: 'Emails and phones', user, session, counts }, `<div class="head"><div>${back}<h1>Emails and phones</h1><p class="muted">Shown on the Contact page next to the "Book a demo" form, grouped as below. The footer shows the general inquiries email and phone.</p></div></div>
+${noteHtml(note)}
+<section class="box"><form class="stack wide" method="post" action="/content/contacts">${csrfField(session)}<input type="hidden" name="rows" value="${rows.length}">
+${errors?.all ? `<span class="err">${esc(errors.all)}</span>` : ''}
+<div class="rowhead"><span>Type</span><span>Group</span><span>Email or phone</span><span>Location</span><span></span></div>
+${rows.map(row).join('\n')}
+<p class="small muted">Fill in an empty row to add one. Save, and new empty rows appear for more.</p>
+<div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content">Cancel</a></div>
+</form></section>`)
+}
+
+export function socialsPage({ user, session, counts, list, errors, note }) {
+  const rows = [...list, ...Array.from({ length: BLANK_ROWS }, () => ({}))]
+  const row = (s, i) => `<div class="srow">
+  <label class="vh" for="s${i}_platform">Platform</label><select id="s${i}_platform" name="s${i}_platform">${SOCIALS.map((p) => opt(p.key, p.label, s.platform)).join('')}</select>
+  <label class="vh" for="s${i}_url">Link</label><input id="s${i}_url" name="s${i}_url" type="url" maxlength="300" spellcheck="false" value="${esc(s.url || '')}"${s.url ? '' : ' placeholder="https://"'}>
+  ${s.url ? `<label class="check"><input type="checkbox" name="s${i}_remove" value="1"> Remove</label>` : '<span></span>'}
+  ${errors?.[i] != null ? `<span class="err">${esc(errors[i])}</span>` : ''}
+</div>`
+  return wrap({ title: 'Social media', user, session, counts }, `<div class="head"><div>${back}<h1>Social media</h1><p class="muted">Shown as icons, in this order, in the footer and on the Contact page.</p></div></div>
+${noteHtml(note)}
+<section class="box"><form class="stack wide" method="post" action="/content/social">${csrfField(session)}<input type="hidden" name="rows" value="${rows.length}">
+${errors?.all ? `<span class="err">${esc(errors.all)}</span>` : ''}
+<div class="rowhead s"><span>Platform</span><span>Link</span><span></span></div>
+${rows.map(row).join('\n')}
+<p class="small muted">Fill in an empty row to add one. Each link has to be on the platform's own site.</p>
+<div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content">Cancel</a></div>
+</form></section>`)
 }

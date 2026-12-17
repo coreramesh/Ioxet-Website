@@ -2,26 +2,12 @@
 // Editors change a draft here; an admin's Publish commits the draft, and any new team photos,
 // to the repository's main branch in one commit, and the usual GitHub deploy rebuilds the site.
 // The GitHub key lives only in /etc/ioxet-admin/env (GITHUB_TOKEN) and is never shown.
+import { companyChanges, companyProblems } from './company.mjs'
 
+// Company and contact (general info, locations, contacts, social media) has its own forms: see company.mjs.
 // The simple sections: one form each. `required` fields must be filled before Publish,
 // because the site's build refuses to run without them.
 export const SECTIONS = {
-  company: {
-    title: 'Company and contact',
-    intro: 'Shown in the footer, on About and on Contact.',
-    fields: [
-      { k: 'email', label: 'Contact email', type: 'email', required: true },
-      { k: 'phone', label: 'Phone' },
-      { k: 'address', label: 'Office address' },
-      { k: 'city', label: 'City, as in "builds software in …"' },
-      { k: 'hours', label: 'Office hours' },
-      { k: 'founded', label: 'Year founded' },
-      { k: 'teamSize', label: 'Team size', hint: 'As shown on About, e.g. 13+' },
-      { k: 'linkedin', label: 'LinkedIn page', type: 'url' },
-      { k: 'facebook', label: 'Facebook page', type: 'url' },
-      { k: 'x', label: 'X profile', type: 'url' },
-    ],
-  },
   amigaa: {
     title: 'Amigaa',
     intro: 'The Amigaa page, the home page and the savings calculator.',
@@ -50,6 +36,7 @@ export const SECTIONS = {
   },
 }
 
+export { normalize } from './company.mjs'
 export const PRODUCTS = ['Amigaa', 'OneERP']
 export const MAX_USE_CASES = 6
 export const MAX_TEAM = 30
@@ -133,6 +120,7 @@ export function photoType(buf) {
 export function changes(base, draft) {
   const out = []
   if (!base || !draft) return out
+  out.push(...companyChanges(base, draft))
   for (const s of Object.values(SECTIONS)) {
     for (const f of s.fields) if (JSON.stringify(base[f.k] ?? null) !== JSON.stringify(draft[f.k] ?? null)) out.push(`${s.title}: ${f.label}`)
   }
@@ -153,7 +141,7 @@ export function changes(base, draft) {
 
 // Problems that would stop the site's build or look broken. Empty means ready to publish.
 export function problems(draft, photoNames) {
-  const out = []
+  const out = [...companyProblems(draft)]
   for (const s of Object.values(SECTIONS)) for (const f of s.fields) if (f.required && blank(draft[f.k])) out.push(`${s.title}: ${f.label} is empty.`)
   for (const m of draft.team || []) if (m.photo && !photoNames.has(m.photo)) out.push(`Team: the photo for ${m.name} is missing. Upload it again.`)
   return out

@@ -7,11 +7,22 @@
 // (15 Dec 2026); Amigaa wording from the amigaa.com build; Amigaa price confirmed by Ramesh
 // (15 Dec 2026); OneERP links from oneerpx.com; team from the old site's team list.
 import { readFileSync } from 'node:fs'
+import { normalize, mainLocation, contactsOf, placeOf } from '../backend/lib/company.mjs'
 
-const content = JSON.parse(readFileSync(new URL('../content/site.json', import.meta.url), 'utf8'))
+// The admin and this build read company and contact details the same way (backend/lib/company.mjs),
+// including content written before locations, contacts and social links existed.
+// SITE_CONTENT points the build at another content file, to try out sample content locally.
+const file = process.env.SITE_CONTENT || new URL('../content/site.json', import.meta.url)
+const content = normalize(JSON.parse(readFileSync(file, 'utf8')))
+const main = mainLocation(content)
+const generalEmail = (contactsOf(content, { group: 'general', type: 'email' })[0] || contactsOf(content, { type: 'email' })[0] || {}).value
 
 export const facts = {
   siteUrl: 'https://www.ioxet.com',
-  company: 'IOXET Labs Pvt. Ltd.',
   ...content,
+  // Short names the pages already use, worked out from the main location and the contacts.
+  company: main?.legalName || 'IOXET Labs Pvt. Ltd.',
+  city: main ? placeOf(main) : null,
+  address: main?.address || null,
+  email: generalEmail || null,
 }

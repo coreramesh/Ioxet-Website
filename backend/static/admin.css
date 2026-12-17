@@ -130,7 +130,7 @@ form.stack { display: grid; gap: 14px; max-width: 440px; }
 .fld label { font-weight: 600; font-size: .9rem; }
 .fld small { color: var(--muted); font-size: .82rem; }
 .fld .err { color: var(--red); font-size: .85rem; }
-input[type='text'], input[type='password'], input[type='email'], select, textarea {
+input[type='text'], input[type='password'], input[type='email'], input[type='url'], input[type='tel'], select, textarea {
   font: inherit;
   width: 100%;
   padding: 10px 12px;
@@ -216,3 +216,21 @@ ul.changes { margin: 0 0 14px; padding-left: 1.2rem; }
 ul.changes li { margin-bottom: 4px; }
 img.face { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; vertical-align: middle; background: var(--tint); }
 fieldset.case { gap: 12px; }
+
+/* Company and contact */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+fieldset.loc { gap: 12px; }
+fieldset.loc.main { border-color: var(--blue); box-shadow: inset 3px 0 0 var(--blue); }
+fieldset.loc .marks { display: flex; gap: 18px; flex-wrap: wrap; }
+.rowhead, .crow { display: grid; grid-template-columns: 104px 168px minmax(0, 1fr) 168px 88px; gap: 8px; align-items: center; }
+.srow, .rowhead.s { grid-template-columns: 190px minmax(0, 1fr) 88px; }
+.rowhead { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
+.crow .err, .srow .err { grid-column: 1 / -1; color: var(--red); font-size: .85rem; }
+.crow label.check, .srow label.check { font-size: .86rem; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 900px) {
+  .rowhead { display: none; }
+  .crow, .srow { grid-template-columns: 1fr 1fr; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .crow input:not([type='checkbox']), .srow input:not([type='checkbox']) { grid-column: 1 / -1; }
+  .grid2 { grid-template-columns: 1fr; }
+}
