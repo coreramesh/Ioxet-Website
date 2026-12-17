@@ -821,7 +821,7 @@ h3 { font-weight: 600; }
   .team-photo img { transition: scale .5s var(--ease); }
   .team li:hover .team-photo img { scale: 1.06; }
   html.js .mock.seq .msg.me, html.js .mock.seq .msg.ai, html.js .mock.seq .row { opacity: 0; translate: 0 10px; transition: opacity .5s var(--ease), translate .5s var(--ease); }
-  html.js .mock.seq .on { opacity: 1; translate: 0 0; }
+  html.js .mock.seq .msg.me.on, html.js .mock.seq .msg.ai.on, html.js .mock.seq .row.on { opacity: 1; translate: 0 0; }
   html.js .mock.seq .msg.typing.on { display: flex; }
   .msg.typing i { animation: blink 1s ease-in-out infinite; }
   .msg.typing i:nth-child(2) { animation-delay: .15s; }
