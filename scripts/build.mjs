@@ -7,7 +7,7 @@ import { dirname, join, relative, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { facts as F } from '../src/facts.mjs'
-import { pages } from '../src/pages.mjs'
+import { pages, footerLegal } from '../src/pages.mjs'
 import { footerContact } from '../src/contact-parts.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -78,7 +78,7 @@ const nav = [
 function section(page) {
   if (page.file) return 'Page not found'
   const first = page.path.split('/')[0]
-  return { '': 'Products', amigaa: 'Amigaa', oneerp: 'OneERP', about: 'About', services: 'Setup and training', contact: 'Contact', 'roi-calculator': 'Savings calculator' }[first] || 'IOXET Labs'
+  return { '': 'Products', amigaa: 'Amigaa', oneerp: 'OneERP', about: 'About', services: 'Setup and training', contact: 'Contact', 'roi-calculator': 'Savings calculator', terms: 'Legal', privacy: 'Legal', faq: 'FAQs', sitemap: 'Sitemap' }[first] || 'IOXET Labs'
 }
 
 function layout(page, css, js) {
@@ -150,7 +150,7 @@ ${page.body(ctx)}
       ${has(F.email) ? footerContact(F, L) : `<span>${need(F.email, 'Contact email')}</span>`}
     </div>
   </div>
-  <div class="wrap foot-base">© ${new Date().getFullYear()} ${esc(F.company)}</div>
+  <div class="wrap foot-base"><span>© ${new Date().getFullYear()} ${esc(F.company)}</span><nav class="foot-legal" aria-label="Legal">${footerLegal.map(([to, label]) => `<a href="${L(to)}"${page.path === to ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav></div>
 </footer>
 </body>
 </html>

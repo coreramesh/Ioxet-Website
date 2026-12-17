@@ -6,12 +6,13 @@ import { COUNTRIES, STATES, GROUPS, TYPES, SOCIALS, MAX_LOCATIONS, placeOf, norm
 import { ICONS, iconSvg } from './icons.mjs'
 import { MAX_STATS, MAX_VALUES } from './about.mjs'
 import { ROLES, roleOf, stationOf } from './team.mjs'
+import { LEGAL, MAX_FAQS, legalOf, faqsOf } from './otherpages.mjs'
 
 const back = '<p class="small"><a href="/content">← Site content</a></p>'
 const wrap = (o, body) => shell({ ...o, active: 'content', body })
 const errOf = (errors) => (k) => (errors?.[k] ? `<span class="err">${esc(errors[k])}</span>` : '')
 
-export function contentHome({ user, session, counts, configured, state, changes, problems, canPublish, canAbout, last, deploy, note }) {
+export function contentHome({ user, session, counts, configured, state, changes, problems, canPublish, canAbout, canOther, last, deploy, note }) {
   if (!configured) {
     return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: company, locations, contact details, products, prices, use cases and the team.</p></div></div>
 ${noteHtml(note)}
@@ -36,6 +37,7 @@ ${noteHtml(note)}
     ['oneerp', 'OneERP', draft.oneErpPricing || 'No price yet'],
     ['use-cases', 'Use cases', filledCases ? `${filledCases} shown on the site` : 'None yet: the section is hidden'],
     ['team', 'Team', `${(draft.team || []).length} people`],
+    ...(canOther ? [['other', 'Other pages', `Terms, Privacy, ${faqsOf(draft).length} FAQ${faqsOf(draft).length === 1 ? '' : 's'}`]] : []),
   ]
   const deployLine = !last ? '' : `<p class="muted small">Last published ${esc(fmt(last.at))} by ${esc(last.username || '—')}. ${
     deploy == null ? '' : deploy.error ? esc(deploy.error)
@@ -44,7 +46,7 @@ ${noteHtml(note)}
       : deploy.run.conclusion === 'success' ? 'ioxet.com is updated.'
       : 'The site update failed. Nothing changed on ioxet.com; ask your developer to look at the deploy.'
   } <a href="/content">Check again</a></p>`
-  return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Changes are saved as a draft. Nothing changes on ioxet.com until an admin presses Publish.</p></div></div>
+  return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Changes are saved as a draft. Nothing changes on ioxet.com until an admin presses Publish. Other pages have their own Publish, for admins and editors.</p></div></div>
 ${noteHtml(note)}
 <div class="tiles">${tiles.map(([k, t, s]) => `<a class="tile" href="/content/${k}"><b>${esc(t)}</b><span>${esc(s)}</span></a>`).join('')}</div>
 <section class="box"><h2>${changes.length ? `${changes.length} unpublished change${changes.length === 1 ? '' : 's'}` : 'No unpublished changes'}</h2>
@@ -336,4 +338,80 @@ ${noteHtml(note)}
 </div></section>
 <div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content">Cancel</a></div>
 </form>`)
+}
+
+// ---------- other pages: Terms, Privacy, FAQs ----------
+
+const backOther = '<p class="small"><a href="/content/other">← Other pages</a></p>'
+
+export function otherPagesPage({ user, session, counts, draft, changes, configured, note }) {
+  const faqs = faqsOf(draft)
+  const rows = [
+    ...Object.entries(LEGAL).map(([k, p]) => {
+      const page = legalOf(draft, k)
+      return [`/content/other/${k}`, p.label, `ioxet.com/${p.path}`, draft.pages?.[k] ? (page.updated ? `Last updated ${page.updated}` : 'Edited here') : 'Text from the old site']
+    }),
+    ['/content/other/faqs', 'FAQs', faqs.length ? 'ioxet.com/faq/' : 'Hidden until there is a question', `${faqs.length} question${faqs.length === 1 ? '' : 's'}`],
+  ]
+  return wrap({ title: 'Other pages', user, session, counts }, `<div class="head"><div>${back}<h1>Other pages</h1><p class="muted">Linked at the bottom right of every page on ioxet.com, next to the copyright line, with the Sitemap. The Sitemap page lists the site's pages by itself, so it has nothing to edit. Admins and editors can change and publish these.</p></div></div>
+${noteHtml(note)}
+<section class="box"><table class="table"><thead><tr><th>Page</th><th>Address</th><th>Status</th></tr></thead><tbody>
+${rows.map(([href, label, where, status]) => `<tr><td><a class="row" href="${href}">${esc(label)}</a></td><td class="small">${esc(where)}</td><td class="small">${esc(status)}</td></tr>`).join('\n')}
+<tr><td>Sitemap</td><td class="small">ioxet.com/sitemap/</td><td class="small">Made on every publish</td></tr>
+</tbody></table></section>
+<section class="box"><h2>${changes.length ? `${changes.length} unpublished change${changes.length === 1 ? '' : 's'} here` : 'No unpublished changes here'}</h2>
+${changes.length ? `<ul class="changes">${changes.map((c) => `<li>${esc(c.replace(/^Other pages: /, ''))}</li>`).join('')}</ul>` : '<p class="muted">These pages match what is live.</p>'}
+${changes.length && configured ? `<form method="post" action="/content/other/publish">${csrfField(session)}
+<p class="small muted">Publishes only these pages; other unpublished changes in Site content stay as drafts. ioxet.com updates in about 2 minutes.</p>
+<button class="btn" type="submit">Publish other pages</button></form>` : ''}
+</section>`)
+}
+
+const FORMAT_HELP = `<details class="small"><summary>How to format the text</summary>
+<p>Leave an empty line between paragraphs.</p>
+<ul class="changes"><li><code>## Heading</code> starts a heading, <code>### Smaller heading</code> a smaller one</li>
+<li><code>- item</code> at the start of a line makes a list</li>
+<li><code>**words**</code> shows the words in bold</li>
+<li><code>[words](https://example.com)</code> makes a link. For a page of this site, write its path, e.g. <code>[Contact page](/contact/)</code></li></ul>
+</details>`
+
+export function legalPage({ user, session, counts, key, page, edited, errors, note }) {
+  const err = errOf(errors)
+  const p = page || {}
+  const L = LEGAL[key]
+  return wrap({ title: L.label, user, session, counts }, `<div class="head"><div>${backOther}<h1>${esc(L.label)}</h1><p class="muted">Shown at ioxet.com/${esc(L.path)}.${edited ? '' : ' This is the text from the old site; it stays as it is until you save a change.'} Saving a change to the title, intro or text sets "Last updated" to today.</p></div></div>
+${noteHtml(note)}
+<section class="box"><form class="stack wide" method="post" action="/content/other/${key}">${csrfField(session)}
+  <div class="fld"><label for="title">Title</label><input id="title" name="title" type="text" required maxlength="100" value="${esc(p.title || '')}">${err('title')}</div>
+  <div class="fld"><label for="intro">Intro <span class="opt">optional</span></label><textarea id="intro" name="intro" rows="2" maxlength="500">${esc(p.intro || '')}</textarea><small>One or two sentences under the title.</small></div>
+  <div class="fld"><label for="body">Text</label><textarea id="body" name="body" class="mono" rows="28" maxlength="60000">${esc(p.body || '')}</textarea>${FORMAT_HELP}${err('body')}</div>
+  <div class="grid2">
+    <div class="fld"><label for="seo_title">Search title <span class="opt">optional</span></label><input id="seo_title" name="seo_title" type="text" maxlength="70" value="${esc(p.seoTitle || '')}"><small>What Google shows as the link. Leave empty for "${esc(p.title || L.label)} | IOXET Labs".</small></div>
+    <div class="fld"><label for="seo_description">Search description <span class="opt">optional</span></label><input id="seo_description" name="seo_description" type="text" maxlength="160" value="${esc(p.seoDescription || '')}"><small>One sentence under the link in search results. Leave empty to use the intro.</small></div>
+  </div>
+  ${p.updated ? `<p class="small muted">Last updated ${esc(p.updated)}.</p>` : ''}
+  <div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content/other">Cancel</a></div>
+</form></section>`)
+}
+
+export function faqsPage({ user, session, counts, list, errors, note }) {
+  const rows = Math.min(list.length + 3, MAX_FAQS + 3)
+  const out = []
+  for (let i = 0; i < rows; i++) {
+    const f = list[i] || {}
+    const isNew = i >= list.length
+    out.push(`<fieldset class="choice case"><legend>${isNew ? 'Add a question' : `Question ${i + 1}`}</legend>
+  <div class="fld"><label for="q${i}">Question</label><input id="q${i}" name="q${i}" type="text" maxlength="300" value="${esc(f.q || '')}"></div>
+  <div class="fld"><label for="a${i}">Answer</label><textarea id="a${i}" name="a${i}" rows="3" maxlength="3000">${esc(f.a || '')}</textarea></div>
+  <div class="marks"><label class="check">Order <input class="num" name="o${i}" type="text" inputmode="numeric" maxlength="3" size="3" value="${i + 1}"></label>${isNew ? '' : `<label class="check"><input type="checkbox" name="rm${i}" value="1"> Remove</label>`}</div>
+  ${errors?.[f.row ?? i] ? `<span class="err">${esc(errors[f.row ?? i])}</span>` : ''}
+</fieldset>`)
+  }
+  return wrap({ title: 'FAQs', user, session, counts }, `<div class="head"><div>${backOther}<h1>FAQs</h1><p class="muted">Questions and answers, shown at ioxet.com/faq/ in this order. The page and its link stay hidden while there are none. Change the order numbers to move a question. Answers use the same formatting as the Terms text: empty line between paragraphs, <code>- </code> for a list, <code>**bold**</code> and <code>[words](https://…)</code> links.</p></div></div>
+${noteHtml(note)}
+${errors?.all ? `<p class="note bad" role="status">${esc(errors.all)}</p>` : ''}
+<section class="box"><form class="stack wide" method="post" action="/content/other/faqs">${csrfField(session)}<input type="hidden" name="rows" value="${rows}">
+${out.join('\n')}
+<div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content/other">Cancel</a></div>
+</form></section>`)
 }

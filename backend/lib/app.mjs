@@ -15,6 +15,7 @@ import * as CP from './clientpages.mjs'
 import * as C from './content.mjs'
 import * as CO from './company.mjs'
 import * as AB from './about.mjs'
+import * as OP from './otherpages.mjs'
 import * as VC from './views-content.mjs'
 
 const STATIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'static')
@@ -37,6 +38,8 @@ const CAN = {
   content: ['admin', 'editor'],
   publishContent: ['admin'],
   about: ['admin'],
+  // Other pages (Terms, Privacy, FAQs): admins and editors both edit and publish them.
+  otherPages: ['admin', 'editor'],
 }
 
 const sha = (s) => createHash('sha256').update(s).digest('hex')
@@ -570,7 +573,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
         }
       }
     }
-    html(res, status, VC.contentHome({ ...ctx, counts: counts(ctx.user), configured: !!gh, state, changes, problems, canPublish: CAN.publishContent.includes(ctx.user.role), canAbout: CAN.about.includes(ctx.user.role), last, deploy, note }))
+    html(res, status, VC.contentHome({ ...ctx, counts: counts(ctx.user), configured: !!gh, state, changes, problems, canPublish: CAN.publishContent.includes(ctx.user.role), canAbout: CAN.about.includes(ctx.user.role), canOther: CAN.otherPages.includes(ctx.user.role), last, deploy, note }))
   }
 
   async function contentLoad(req, res, ctx) {
@@ -784,6 +787,81 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     contentHomePage(res, ctx, { kind: 'ok', text: 'About page: draft saved.' })
   }
 
+  // ---------- Other pages: Terms, Privacy, FAQs ----------
+
+  // Today's date in Nepal, for the "Last updated" line.
+  const todayNepal = () => new Date(now() + (5 * 60 + 45) * MIN).toISOString().slice(0, 10)
+  const otherHome = (res, ctx, note, status = 200) => {
+    const state = contentState()
+    const base = C.normalize(JSON.parse(state.base)), draft = C.normalize(JSON.parse(state.draft))
+    html(res, status, VC.otherPagesPage({ ...ctx, counts: counts(ctx.user), draft, changes: OP.otherChanges(base, draft), configured: !!gh, note }))
+  }
+
+  async function legalPost(req, res, ctx, key) {
+    checkOrigin(req)
+    const form = await readForm(req, 160 * 1024)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = C.normalize(JSON.parse(state.draft))
+    const { page, errors } = OP.readLegal(form, draft.pages?.[key] || null, todayNepal())
+    if (Object.keys(errors).length) {
+      return html(res, 400, VC.legalPage({ ...ctx, counts: counts(ctx.user), key, page, errors, note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }))
+    }
+    saveDraft({ ...draft, pages: { ...(draft.pages || {}), [key]: page } }, ctx.user)
+    otherHome(res, ctx, { kind: 'ok', text: `${OP.LEGAL[key].label}: draft saved.` })
+  }
+
+  async function faqsPost(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req, 200 * 1024)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = C.normalize(JSON.parse(state.draft))
+    const rows = Math.min(Math.max(parseInt(form.rows, 10) || 0, 0), OP.MAX_FAQS + 5)
+    const { faqs, shown, errors } = OP.readFaqs(form, rows)
+    if (Object.keys(errors).length) {
+      return html(res, 400, VC.faqsPage({ ...ctx, counts: counts(ctx.user), list: shown, errors, note: { kind: 'bad', text: 'Not saved. Check the rows marked below.' } }))
+    }
+    saveDraft({ ...draft, faqs }, ctx.user)
+    otherHome(res, ctx, { kind: 'ok', text: 'FAQs: draft saved.' })
+  }
+
+  // Publishes the Other pages alone: the live content with only Terms, Privacy and FAQs taken
+  // from the draft, so an editor never publishes someone's unfinished changes elsewhere.
+  async function otherPublish(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!gh || !state) return redirect(res, '/content')
+    const liveRaw = JSON.parse(state.base)
+    const draft = C.normalize(JSON.parse(state.draft))
+    const changes = OP.otherChanges(C.normalize(liveRaw), draft)
+    if (!changes.length) return otherHome(res, ctx, { kind: 'ok', text: 'Nothing to publish: the Other pages match what is live.' })
+    const next = OP.withOtherPages(liveRaw, draft)
+    const summary = changes.map((c) => c.replace(/^Other pages: /, '')).join(', ')
+    let done
+    try {
+      done = await gh.publish({
+        content: next,
+        baseBlobSha: state.base_sha,
+        message: `Other pages: ${summary}\n\nPublished from admin.ioxet.com by ${ctx.user.username}.`,
+      })
+    } catch (e) {
+      log.error(`Publishing other pages failed: ${e.message}`)
+      const text = e.status === 409
+        ? 'Not published: the website\'s content was changed on GitHub since you started. An admin can load the live content again on the Site content page.'
+        : `Not published. ${ghNote(e).text}`
+      return otherHome(res, ctx, { kind: 'bad', text }, 502)
+    }
+    db.prepare('UPDATE content_state SET base = ?, base_sha = ? WHERE id = 1').run(JSON.stringify(next), done.blobSha)
+    db.prepare('INSERT INTO content_publishes (at, user_id, username, commit_sha, summary) VALUES (?, ?, ?, ?, ?)').run(now(), ctx.user.id, ctx.user.username, done.commit, `Other pages: ${summary}`)
+    audit(db, { user: ctx.user, action: 'content-published', detail: `Other pages: ${summary}`.slice(0, 200), ip: clientIp(req) })
+    otherHome(res, ctx, { kind: 'ok', text: 'Published. ioxet.com updates in about 2 minutes.' })
+  }
+
   async function teamMove(req, res, ctx, index, how) {
     checkOrigin(req)
     const form = await readForm(req)
@@ -835,6 +913,21 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       allow('about')
       if (method === 'POST') return aboutPost(req, res, ctx)
       return html(res, 200, VC.aboutPage({ ...ctx, counts: counts(ctx.user), about: AB.aboutOf(draft), edited: !!draft.about, pending: pendingPhotos() }))
+    }
+    if (path.startsWith('/content/other')) {
+      allow('otherPages')
+      if (path === '/content/other' && method === 'GET') return otherHome(res, ctx)
+      if (path === '/content/other/publish' && method === 'POST') return otherPublish(req, res, ctx)
+      if (path === '/content/other/faqs') {
+        if (method === 'POST') return faqsPost(req, res, ctx)
+        return html(res, 200, VC.faqsPage({ ...ctx, counts: counts(ctx.user), list: OP.faqsOf(draft) }))
+      }
+      const lm = path.match(/^\/content\/other\/(terms|privacy)$/)
+      if (lm) {
+        if (method === 'POST') return legalPost(req, res, ctx, lm[1])
+        return html(res, 200, VC.legalPage({ ...ctx, counts: counts(ctx.user), key: lm[1], page: OP.legalOf(draft, lm[1]), edited: !!draft.pages?.[lm[1]] }))
+      }
+      return html(res, 404, V.notFoundPage())
     }
     if (path === '/content/contacts') {
       if (method === 'POST') return contactsPost(req, res, ctx)

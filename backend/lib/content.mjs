@@ -4,6 +4,7 @@
 // The GitHub key lives only in /etc/ioxet-admin/env (GITHUB_TOKEN) and is never shown.
 import { companyChanges, companyProblems } from './company.mjs'
 import { aboutChanges, aboutProblems, aboutImages, isAboutImage, IMAGE_DIR } from './about.mjs'
+import { otherChanges } from './otherpages.mjs'
 
 // Company and contact (general info, locations, contacts, social media) has its own forms: see company.mjs.
 // The simple sections: one form each. `required` fields must be filled before Publish,
@@ -146,6 +147,7 @@ export function changes(base, draft) {
     const b = bt.find((x) => x.name === m.name)
     if (b && JSON.stringify(b) !== JSON.stringify(m)) out.push(`Team: ${m.name}`)
   }
+  out.push(...otherChanges(base, draft))
   return out
 }
 

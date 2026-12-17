@@ -4,6 +4,8 @@
 import { contactAside, locationCards } from './contact-parts.mjs'
 import { ICONS } from '../backend/lib/icons.mjs'
 import { teamGroups, stationPlace, linkPlatform } from '../backend/lib/team.mjs'
+import { LEGAL, legalOf, faqsOf, renderBody } from '../backend/lib/otherpages.mjs'
+import { facts as FACTS } from './facts.mjs'
 
 const ext = (href, label, cls = '') =>
   `<a class="${cls}" href="${href}" rel="noopener noreferrer">${label}</a>`
@@ -117,6 +119,8 @@ function cta({ L }) {
 
 const home = {
   path: '',
+  group: 'Products',
+  label: 'Home',
   title: 'Amigaa by IOXET Labs: AI chatbots that answer customers and capture leads',
   description:
     'IOXET Labs makes Amigaa, a no-code AI chatbot for your website, Messenger, WhatsApp and Instagram, and OneERP, an all-in-one ERP. Built in Lalitpur, Nepal.',
@@ -202,6 +206,8 @@ ${cta(c)}`
 
 const amigaa = {
   path: 'amigaa/',
+  group: 'Products',
+  label: 'Amigaa',
   title: 'Amigaa: no-code AI chatbots for your business | IOXET Labs',
   description: 'Build an AI chatbot without code, train it on your business, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.',
   body: (c) => {
@@ -247,6 +253,8 @@ ${cta(c)}`
 
 const oneerp = {
   path: 'oneerp/',
+  group: 'Products',
+  label: 'OneERP',
   title: 'OneERP: all-in-one ERP | IOXET Labs',
   description: 'OneERP brings accounting, supply chain, HRMS, e-commerce and operations into one platform, with AI in every module.',
   body: ({ F, maybe }) => `<section class="hero hero-sm">
@@ -276,6 +284,8 @@ const oneerp = {
 
 const about = {
   path: 'about/',
+  group: 'Company',
+  label: 'About',
   title: 'About IOXET Labs',
   description: 'IOXET Labs is an AI-first software company in Lalitpur, Nepal, founded in 2025. It makes Amigaa and OneERP.',
   body: ({ F, maybe, esc, PREVIEW, L, A }) => {
@@ -320,6 +330,8 @@ ${teamSections(F, PREVIEW, A)}
 
 const services = {
   path: 'services/',
+  group: 'Company',
+  label: 'Setup and training',
   title: 'Setup and training | IOXET Labs',
   description: 'IOXET Labs helps teams set up Amigaa and OneERP: setup, data migration, connections to existing systems and staff training.',
   body: (c) => `<section class="hero hero-sm">
@@ -351,6 +363,8 @@ const REPLY_BY = ['Email', 'Phone call', 'WhatsApp', 'Video call']
 
 const contact = {
   path: 'contact/',
+  group: 'Company',
+  label: 'Contact',
   title: 'Contact IOXET Labs | Book an Amigaa demo',
   description: 'Book a demo of Amigaa or OneERP, or get in touch with IOXET Labs in Lalitpur, Nepal.',
   body: ({ F, need, maybe, esc, has, L, PREVIEW }) => {
@@ -420,6 +434,8 @@ const contactBusy = formResult('busy', 'Not sent', 'We couldn\u2019t take your m
 // only starting values they can change. The Amigaa price is a fact (amigaaMonthlyPrice).
 const roi = {
   path: 'roi-calculator/',
+  group: 'Products',
+  label: 'Savings calculator',
   script: true,
   title: 'Savings calculator: staff cost vs Amigaa | IOXET Labs',
   description: 'Compare the yearly cost of answering customer chats and enquiries with staff against an Amigaa plan, using your own salaries and costs.',
@@ -500,4 +516,89 @@ const notFound = {
 </section>`,
 }
 
-export const pages = [home, amigaa, oneerp, roi, about, services, contact, contactThanks, contactProblem, contactBusy, notFound]
+// ---------- Other pages (admin.ioxet.com > Site content > Other pages) ----------
+
+// A path such as "contact/" in the text becomes a link that works from this page.
+const textLink = (L) => (p) => {
+  const [path, hash] = p.split('#')
+  const dir = path === '' || path.endsWith('/') ? path : path + '/'
+  return L(hash ? `${dir}#${hash}` : dir)
+}
+
+// Terms of Use and Privacy Policy. The search title and description can be set in the admin.
+const legalPage = (key) => {
+  const p = legalOf(FACTS, key)
+  const fmtDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return {
+    path: LEGAL[key].path,
+    group: 'Help and legal',
+    label: p.title,
+    title: p.seoTitle || `${p.title} | IOXET Labs`,
+    description: p.seoDescription || p.intro || `${p.title} of IOXET Labs.`,
+    body: ({ esc, L }) => `<section class="hero hero-sm">
+  <div class="wrap"><div class="hero-copy narrow">
+    <p class="kicker">Legal</p>
+    <h1>${esc(p.title)}</h1>
+    ${p.intro ? `<p class="lead">${esc(p.intro)}</p>` : ''}
+    ${p.updated ? `<p class="small-print">Last updated ${esc(fmtDate(p.updated))}</p>` : ''}
+  </div></div>
+</section>
+<section class="sec"><div class="wrap"><div class="prose">
+${renderBody(p.body, textLink(L))}
+</div></div></section>`,
+  }
+}
+const terms = legalPage('terms')
+const privacy = legalPage('privacy')
+
+// FAQs: question and answer pairs, opened one at a time with no script.
+const faqList = faqsOf(FACTS)
+const faq = {
+  path: 'faq/',
+  group: 'Help and legal',
+  label: 'FAQs',
+  title: 'Frequently asked questions | IOXET Labs',
+  description: 'Answers to common questions about IOXET Labs, Amigaa and OneERP.',
+  body: ({ esc, L }) => `<section class="hero hero-sm">
+  <div class="wrap"><div class="hero-copy narrow">
+    <p class="kicker">Help</p>
+    <h1>Frequently asked questions</h1>
+    <p class="lead">Can't find your answer? <a href="${L('contact/')}">Ask us</a>.</p>
+  </div></div>
+</section>
+<section class="sec"><div class="wrap"><div class="faq">
+${faqList.map((f) => `<details class="faq-item"><summary>${esc(f.q)}</summary><div class="prose">${renderBody(f.a, textLink(L))}</div></details>`).join('\n')}
+</div></div></section>`,
+}
+
+// Sitemap: every listed page by group, made at build time, so it never needs editing.
+const SITEMAP_GROUPS = ['Products', 'Company', 'Help and legal']
+const sitemap = {
+  path: 'sitemap/',
+  group: 'Help and legal',
+  label: 'Sitemap',
+  title: 'Sitemap | IOXET Labs',
+  description: 'All pages on the IOXET Labs website.',
+  body: ({ esc, L }) => `<section class="hero hero-sm">
+  <div class="wrap"><div class="hero-copy narrow">
+    <p class="kicker">Sitemap</p>
+    <h1>All pages</h1>
+  </div></div>
+</section>
+<section class="sec"><div class="wrap"><div class="sitemap">
+${SITEMAP_GROUPS.map((g) => {
+    const list = pages.filter((x) => x.group === g && !x.noindex && !x.file)
+    return list.length ? `<div><h2>${esc(g)}</h2><ul>${list.map((x) => `<li><a href="${L(x.path)}">${esc(x.label)}</a></li>`).join('')}</ul></div>` : ''
+  }).join('\n')}
+</div></div></section>`,
+}
+
+// The links at the bottom right of every page, next to the copyright line.
+export const footerLegal = [
+  ['terms/', terms.label],
+  ['privacy/', privacy.label],
+  ...(faqList.length ? [['faq/', 'FAQs']] : []),
+  ['sitemap/', 'Sitemap'],
+]
+
+export const pages = [home, amigaa, oneerp, roi, about, services, contact, ...(faqList.length ? [faq] : []), terms, privacy, sitemap, contactThanks, contactProblem, contactBusy, notFound]

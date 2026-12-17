@@ -212,6 +212,12 @@ for (const [i, station] of [[1, ''], [2, usId || ''], [3, '']]) {
 }
 pages['content-team.html'] = (await b.go('/content/team')).text
 pages['content-member.html'] = (await b.go('/content/team/1')).text
+// Other pages: the Terms editor with the text from the old site, and two sample questions.
+pages['content-terms.html'] = (await b.go('/content/other/terms')).text
+const fq = await b.go('/content/other/faqs', { form: { csrf: b.csrf(tn.text), rows: '2', q0: 'Sample question 1?', a0: 'Sample answer. Answers can have **bold** words and [links](/contact/).', o0: '1', q1: 'Sample question 2?', a1: 'Another sample answer.', o1: '2' } })
+if (fq.status !== 200) throw new Error('sample FAQs were not saved')
+pages['content-other.html'] = fq.text
+pages['content-faqs.html'] = (await b.go('/content/other/faqs')).text
 pages['content-published.html'] = (await b.go('/content/publish', { form: { csrf: b.csrf(pages['content.html']) } })).text
 pages['activity.html'] = (await b.go('/activity')).text
 
@@ -239,7 +245,8 @@ const LINKS = {
   '/pages': 'pages.html', '/pages/new': 'page-new.html',
   '/content': 'content.html', '/content/company': 'content-company.html', '/content/contacts': 'content-contacts.html', '/content/social': 'content-social.html', '/content/about': 'content-about.html', '/content/amigaa': 'content-amigaa.html',
   '/content/oneerp': 'content-oneerp.html', '/content/use-cases': 'content-use-cases.html', '/content/team': 'content-team.html',
-  '/content/team/new': 'content-member.html',
+  '/content/team/new': 'content-member.html', '/content/other': 'content-other.html', '/content/other/terms': 'content-terms.html',
+  '/content/other/privacy': 'content-terms.html', '/content/other/faqs': 'content-faqs.html',
 }
 const link = (path) => {
   if (path.startsWith('/static/')) return path.split('?')[0].slice(1)
@@ -254,6 +261,7 @@ const BANNER = '<div class="preview-banner">Preview with sample data. Pages: ' +
   [['index.html', 'Overview'], ['messages.html', 'Messages'], ['message.html', 'One message'], ['users.html', 'Users'],
     ['user.html', 'One user'], ['pages.html', 'Client pages'], ['page.html', 'One page'], ['page-code.html', 'New code'],
     ['unlock.html', 'Code form (visitor)'], ['content.html', 'Site content'], ['content-company.html', 'Company'], ['content-contacts.html', 'Emails and phones'], ['content-social.html', 'Social media'], ['content-about.html', 'About page'], ['content-team.html', 'Team'],
+    ['content-other.html', 'Other pages'], ['content-terms.html', 'Terms editor'], ['content-faqs.html', 'FAQs'],
     ['content-published.html', 'After Publish'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
     ['first-password.html', 'First sign-in'], ['authenticator.html', 'Authenticator']]
     .map(([f, n]) => `<a href="${f}">${n}</a>`).join(' · ') +

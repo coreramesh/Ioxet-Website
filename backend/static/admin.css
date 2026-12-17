@@ -254,3 +254,6 @@ img.pic { width: 160px; height: 100px; object-fit: cover; border-radius: 8px; ve
 @media (max-width: 900px) {
   .arow-in { grid-template-columns: 1fr; }
 }
+input.num { width: 4.5em; display: inline-block; margin-left: 6px; }
+details.small summary { cursor: pointer; color: var(--blue); margin-top: 6px; }
+code { font: 500 .92em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--line); padding: 1px 5px; border-radius: 4px; }
