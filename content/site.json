@@ -1,14 +1,7 @@
 {
   "founded": "2025",
-  "city": "Lalitpur, Nepal",
   "teamSize": "13+",
-  "email": "hello@ioxet.com",
-  "phone": "+977-9851161116",
-  "address": "Hattiban, Lalitpur-15",
   "hours": "Sunday to Friday, 9 AM to 6 PM",
-  "linkedin": "https://www.linkedin.com/company/ioxet/",
-  "facebook": "https://www.facebook.com/ioxet",
-  "x": "https://x.com/ioxetlabs",
   "amigaaUrl": "https://www.amigaa.com",
   "amigaaOneLiner": "Build AI chatbots for your business without writing code.",
   "amigaaAudience": "Businesses, big or small",
@@ -107,6 +100,279 @@
         "https://x.com/123"
       ],
       "photo": "new-one-7df84a.png"
+    }
+  ],
+  "locations": [
+    {
+      "id": "l1",
+      "legalName": "IOXET Labs Pvt. Ltd.",
+      "name": null,
+      "country": "Nepal",
+      "state": "Bagmati",
+      "city": "Lalitpur",
+      "address": "Hattiban, Lalitpur-15",
+      "zip": "44700",
+      "main": true
+    }
+  ],
+  "contacts": [
+    {
+      "type": "email",
+      "group": "general",
+      "value": "hello@ioxet.com",
+      "at": null
+    },
+    {
+      "type": "phone",
+      "group": "general",
+      "value": "+977-9851161116",
+      "at": null
+    },
+    {
+      "type": "email",
+      "group": "sales",
+      "value": "sales@ioxet.com",
+      "at": null
+    },
+    {
+      "type": "email",
+      "group": "support",
+      "value": "support@ioxet.com",
+      "at": null
+    }
+  ],
+  "socials": [
+    {
+      "platform": "linkedin",
+      "url": "https://www.linkedin.com/company/ioxet/"
+    },
+    {
+      "platform": "facebook",
+      "url": "https://www.facebook.com/ioxet"
+    },
+    {
+      "platform": "x",
+      "url": "https://x.com/ioxetlabs"
+    }
+  ],
+  "generalName": "IOXET",
+  "description": null,
+  "about": {
+    "hero": {
+      "kicker": "About",
+      "heading": "We build software that does real work.",
+      "lead": "Ioxet Labs Pvt. Ltd. is an AI-first product and services company from Lalitpur, Nepal. \nWe have three products currently. Amigaa, for AI chatbots that answer customers and capture leads, OneERP, a complete ERP for running the whole business in one place, and MeroERP, an SCMS software for Dealers and Distributors."
+    },
+    "stats": [
+      {
+        "icon": "calendar",
+        "label": "Founded",
+        "value": "2025"
+      },
+      {
+        "icon": "people",
+        "label": "Team",
+        "value": "13+"
+      },
+      {
+        "icon": "box",
+        "label": "Products",
+        "value": "2"
+      },
+      {
+        "icon": "pin",
+        "label": "Based in",
+        "value": "Lalitpur"
+      }
+    ],
+    "mission": {
+      "heading": "Empowering businesses with AI products that do the work",
+      "text": "To give businesses innovative AI products and solutions that drive growth, make work easier for their people and create lasting value.",
+      "image": "about_mission-34785d.png"
+    },
+    "vision": {
+      "heading": "Shaping how businesses run",
+      "text": "To be known as a leading AI-first product company that shapes how businesses operate and connect with their customers.",
+      "image": "about_vision-670cfc.png"
+    },
+    "values": {
+      "heading": "Our core values",
+      "intro": "These guide how we build our products and how we work with our customers and each other.",
+      "items": [
+        {
+          "icon": "spark",
+          "title": "Innovation",
+          "text": "We keep exploring new technology so our products get better with every release."
+        },
+        {
+          "icon": "shield",
+          "title": "Quality",
+          "text": "Our products have to be reliable, fast and safe with your data."
+        },
+        {
+          "icon": "people",
+          "title": "Collaboration",
+          "text": "We work closely with our customers and build what they actually need."
+        },
+        {
+          "icon": "flow",
+          "title": "Growth",
+          "text": "We keep learning and improving, for our team and for the businesses that use our products."
+        }
+      ]
+    }
+  },
+  "offerings": [
+    {
+      "id": "amigaa",
+      "kind": "product",
+      "status": "live",
+      "name": "Amigaa",
+      "slug": "amigaa",
+      "oneLiner": "Build AI chatbots for your business without writing code.",
+      "details": "Customers expect instant answers, but building a chatbot used to mean hiring developers, managing servers and wiring up every platform separately. Leads from chats slipped through the cracks.\n\nAmigaa brings it all together: build once, deploy everywhere, and never miss a lead.",
+      "externalUrl": "https://www.amigaa.com",
+      "signupUrl": null,
+      "signinUrl": null,
+      "audience": "Businesses, big or small",
+      "features": [
+        "Learns your business: Train it on your documents, web pages (it can crawl a whole site), FAQs and your own instructions.",
+        "Answers on every channel: One chatbot for your website, Messenger, WhatsApp and Instagram, answering customers at any hour.",
+        "Captures leads: Chats become leads, delivered to your team or straight into your own system through an API endpoint.",
+        "Email agent: Connect a Google, Outlook or Zoho mailbox and let an AI email agent help with your inbox.",
+        "Your brand, your rules: Set the name, icon, colours and how it behaves. No code required.",
+        "Usage and analytics: See conversations, busy hours and usage for each agent, and add teams as you grow."
+      ],
+      "benefits": [
+        "Sales: Every chat can become a lead, with the details your sales team needs to follow up.",
+        "Customer support: Common questions answered at any hour, from what you taught it, on the channel the customer chose.",
+        "Owners and small teams: No developers, no servers to manage and no separate setup for each platform."
+      ],
+      "dataStorage": null,
+      "trial": null,
+      "attributes": [
+        {
+          "label": "Works with",
+          "value": "Your website (one script tag), WhatsApp, Messenger and Instagram; Google, Outlook and Zoho mailboxes for the email agent; your own systems through an API endpoint for leads"
+        },
+        {
+          "label": "Price",
+          "value": "NPR 10,000 a month"
+        }
+      ],
+      "seoTitle": "Amigaa: no-code AI chatbots for your business | IOXET Labs",
+      "seoDescription": "Build an AI chatbot without code, train it on your business, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically."
+    },
+    {
+      "id": "oneerp",
+      "kind": "product",
+      "status": "live",
+      "name": "OneERP",
+      "slug": "oneerp",
+      "oneLiner": "One platform for manufacturing, CRM, supply chain and finance. Start small with the modules you need and add more as you grow.",
+      "details": "Accounting, supply chain, HR, e-commerce and operations in a single platform, with AI built into every module. Each module works alone and shares its data with the rest.",
+      "externalUrl": "https://www.oneerpx.com",
+      "signupUrl": "https://oneerpx.com/register",
+      "signinUrl": "https://oneerpx.com/login",
+      "audience": null,
+      "features": [
+        "Accounting: Billing, expense tracking and a real-time view of your finances.",
+        "Supply chain: Purchasing, inventory and shipments in one flow.",
+        "HRMS: People, roles and HR records next to the rest of the business.",
+        "E-commerce: Products, orders and stock for selling online.",
+        "Operations: Day-to-day processes, with custom reports and dashboards.",
+        "AI and insights: AI built into every module, according to oneerpx.com."
+      ],
+      "benefits": [],
+      "dataStorage": null,
+      "trial": null,
+      "attributes": [],
+      "seoTitle": "OneERP: all-in-one ERP | IOXET Labs",
+      "seoDescription": "OneERP brings accounting, supply chain, HRMS, e-commerce and operations into one platform, with AI in every module."
+    },
+    {
+      "id": "setup-and-training",
+      "kind": "service",
+      "status": "live",
+      "name": "Setup and training",
+      "slug": "setup-and-training",
+      "oneLiner": "Help getting started with our products. When you choose Amigaa or OneERP, our team can help you get it running well.",
+      "details": null,
+      "externalUrl": null,
+      "signupUrl": null,
+      "signinUrl": null,
+      "audience": "Teams starting out with Amigaa or OneERP.",
+      "features": [
+        "Setup: We configure the product around how your business already works.",
+        "Data migration: We move your existing records in and check they arrived complete.",
+        "Connections: We link the product to the systems you keep using.",
+        "Training: Hands-on sessions so your staff are confident from day one."
+      ],
+      "benefits": [],
+      "dataStorage": null,
+      "trial": null,
+      "attributes": [],
+      "seoTitle": "Setup and training | IOXET Labs",
+      "seoDescription": "IOXET Labs helps teams set up Amigaa and OneERP: setup, data migration, connections to existing systems and staff training."
+    },
+    {
+      "id": "453986",
+      "kind": "product",
+      "status": "live",
+      "name": "MeroERP",
+      "slug": "meroerp",
+      "oneLiner": "Connect Every Link of Nepal's Supply Chain! Factory to Retailer. An SCMS solution for SME Distributors.",
+      "details": "meroerp gives Nepal's distributors, sales agents, and retailers a single platform to manage orders, visits, inventory, accounting, and analytics — from Kathmandu to every district.",
+      "externalUrl": "https://www.meroerp.online",
+      "signupUrl": "https://www.meroerp.online/auth/register",
+      "signinUrl": "https://www.meroerp.online/auth/login",
+      "audience": "Distributors of any level!",
+      "features": [
+        "Order Management",
+        "Visit Management",
+        "Inventory Control",
+        "Integrated Accounting"
+      ],
+      "benefits": [
+        "Built for Every Person in Your Chain"
+      ],
+      "dataStorage": null,
+      "trial": null,
+      "attributes": [],
+      "seoTitle": null,
+      "seoDescription": null
+    },
+    {
+      "id": "d26c3f",
+      "kind": "service",
+      "status": "live",
+      "name": "Custom Software Built for Your Business Needs",
+      "slug": "custom-software-built-for-your-business-needs",
+      "oneLiner": "Custom AI Leveraged Software Development",
+      "details": "Innovative AI and software solutions tailored to your unique business challenges, enhance operational efficiency, and drive your digital transformation journey.",
+      "externalUrl": null,
+      "signupUrl": null,
+      "signinUrl": null,
+      "audience": null,
+      "features": [
+        "Custom Software Development",
+        "SaaS Product Development",
+        "Mobile App Development",
+        "CI/CD & Automation",
+        "API Development & Integration",
+        "Agile Product Development",
+        "Cross-Platform & Native Mobile Apps",
+        "Data-Driven Decision Systems",
+        "Machine Learning Models",
+        "Natural Language Processing",
+        "Computer Vision & Image Recognition"
+      ],
+      "benefits": [],
+      "dataStorage": null,
+      "trial": null,
+      "attributes": [],
+      "seoTitle": null,
+      "seoDescription": null
     }
   ]
 }
