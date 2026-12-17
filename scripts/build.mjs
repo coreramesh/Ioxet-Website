@@ -100,7 +100,7 @@ function layout(page, css, js, motionJs) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(page.title)}</title>
-${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET Labs website. It presents Amigaa, a no-code AI chatbot builder, and OneERP, an all-in-one ERP, with product, pricing, about and contact pages. Light, clean product-company design with blue accents.">\n' : ''}<meta name="description" content="${esc(page.description)}">${page.noindex || SUBPATH ? '\n<meta name="robots" content="noindex">' : ''}
+${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET Labs website. It presents Amigaa, a no-code AI teammate builder, and OneERP, an all-in-one ERP, with product, pricing, about and contact pages. Light, clean product-company design with blue accents.">\n' : ''}<meta name="description" content="${esc(page.description)}">${page.noindex || SUBPATH ? '\n<meta name="robots" content="noindex">' : ''}
 <link rel="canonical" href="${canonical}">
 <meta property="og:type" content="${page.type === 'article' ? 'article' : 'website'}">
 <meta property="og:site_name" content="IOXET Labs">

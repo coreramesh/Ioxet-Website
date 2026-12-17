@@ -3,7 +3,7 @@
   "teamSize": "13+",
   "hours": "Sunday to Friday, 9 AM to 6 PM",
   "amigaaUrl": "https://www.amigaa.com",
-  "amigaaOneLiner": "Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.",
+  "amigaaOneLiner": "Build AI teammates for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.",
   "amigaaAudience": "Businesses, big or small",
   "amigaaIntegrations": "Your website, Facebook Messenger, WhatsApp and Instagram",
   "amigaaLanguages": null,
@@ -20,21 +20,21 @@
   "useCases": [
     {
       "product": "Amigaa",
-      "who": null,
-      "automated": null,
-      "result": null
+      "who": "Nature Works Pvt. Ltd., a ghee manufacturer and dog chew exporter in Lalitpur",
+      "automated": "Sales follow-up and customer enquiries. Amigaa answers buyers automatically on WhatsApp, email and the CRM.",
+      "result": "65% less manual handling of enquiries, and 50% higher customer satisfaction."
     },
     {
       "product": "OneERP",
-      "who": null,
-      "automated": null,
-      "result": null
+      "who": "Shikhar Shoes Pvt. Ltd., one of Kathmandu's oldest shoe manufacturers and exporters",
+      "automated": "Sales, manufacturing, inventory and customer records in one system.",
+      "result": "28% better production efficiency and 35% less manual effort."
     },
     {
-      "product": "Amigaa",
-      "who": null,
-      "automated": null,
-      "result": null
+      "product": "MeroERP",
+      "who": "Cocoon Buds Nepal Pvt. Ltd., the Nepal arm of Cocoon Buds Australia",
+      "automated": "Sales and distribution across a network of about 30 dealers, with stock visible down to the retailer level.",
+      "result": "Retailers now hold less excess stock, and sales are up about 20%."
     }
   ],
   "team": [
@@ -162,7 +162,7 @@
     "hero": {
       "kicker": "About",
       "heading": "We build software that does real work.",
-      "lead": "Ioxet Labs Pvt. Ltd. is an AI-first product and services company from Lalitpur, Nepal. \nWe have three products currently. Amigaa, for AI chatbots that answer customers and capture leads, OneERP, a complete ERP for running the whole business in one place, and MeroERP, an SCMS software for Dealers and Distributors."
+      "lead": "Ioxet Labs Pvt. Ltd. is an AI-first product and services company from Lalitpur, Nepal. \nWe have three products currently. Amigaa, for AI teammates that answer customers and capture leads, OneERP, a complete ERP for running the whole business in one place, and MeroERP, an SCMS software for Dealers and Distributors."
     },
     "stats": [
       {
@@ -230,16 +230,16 @@
       "status": "live",
       "name": "Amigaa",
       "slug": "amigaa",
-      "oneLiner": "Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.",
+      "oneLiner": "Build AI teammates for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.",
       "details": null,
       "externalUrl": "https://www.amigaa.com",
       "signupUrl": null,
       "signinUrl": null,
       "audience": null,
       "features": [
-        "No-code builder: Create and launch a fully working AI chatbot from your dashboard. No coding, no servers, no deployment headaches.",
-        "Deploy everywhere: Build your chatbot once and publish it on your website, Facebook Messenger, WhatsApp and Instagram. One chatbot, every channel your customers already use.",
-        "Matches your brand: Customise the chatbot icon and theme to fit your website, so it feels like a natural part of your brand instead of a third-party widget.",
+        "No-code builder: Create and launch a fully working AI teammate from your dashboard. No coding, no servers, no deployment headaches.",
+        "Deploy everywhere: Build your teammate once and publish it on your website, Facebook Messenger, WhatsApp and Instagram. One teammate, every channel your customers already use.",
+        "Matches your brand: Customise your teammate's icon and theme to fit your website, so it feels like a natural part of your brand instead of a third-party widget.",
         "Smart lead capture: It detects what visitors want and captures inbound leads, then emails them to you and lists them in your dashboard."
       ],
       "benefits": [],
@@ -255,8 +255,8 @@
           "value": "NPR 10,000 a month"
         }
       ],
-      "seoTitle": "Amigaa: no-code AI chatbots for your business | IOXET Labs",
-      "seoDescription": "Build an AI chatbot without writing code, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically."
+      "seoTitle": "Amigaa: no-code AI teammates for your business | IOXET Labs",
+      "seoDescription": "Build an AI teammate without writing code, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically."
     },
     {
       "id": "oneerp",

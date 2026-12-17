@@ -780,3 +780,22 @@ h3 { font-weight: 600; }
 .taglines { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 8px; }
 .taglines li { display: flex; align-items: center; gap: 12px; font-size: clamp(1.05rem, 1.8vw, 1.25rem); font-weight: 500; letter-spacing: -0.015em; color: var(--ink); }
 .taglines li::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); rotate: 45deg; }
+
+/* Use cases: three result cards in the QDT style (home page, and each product page for its own). */
+.cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.cases .case { --cut: 22px; position: relative; display: flex; flex-direction: column; padding: 26px; border: 0; border-radius: 0; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, -200px), rgba(27, 117, 187, .08), transparent 70%), var(--paper); box-shadow: inset 0 0 0 1px var(--line); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.cases .case::before { content: ''; position: absolute; top: 0; left: calc(100% - var(--cut)); width: calc(var(--cut) * 1.4142); height: 1px; background: var(--clay); transform-origin: 0 0; rotate: 45deg; }
+.cases .case:hover { translate: none; box-shadow: inset 0 0 0 1px rgba(27, 117, 187, .45); }
+.cases .case:hover::before { background: var(--accent); }
+.case-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 22px; padding-right: 14px; }
+.case-top img { height: 24px; width: auto; }
+.case-no { font: 600 13px/1 var(--mono); color: var(--muted); }
+.cases .case h3 { font-size: 1.12rem; line-height: 1.4; margin: 0 0 18px; }
+.case-lbl { font: 600 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cases .case p.case-lbl { margin: 0 0 6px; font-size: 11.5px; }
+.cases .case > p:not(.case-lbl) { margin: 0 0 20px; }
+.case-result { margin-top: auto; padding: 16px 18px; border-radius: 12px; background: linear-gradient(135deg, rgba(27, 117, 187, .10), rgba(27, 117, 187, .03)); box-shadow: inset 0 0 0 1px rgba(27, 117, 187, .18); }
+.case-result p:not(.case-lbl) { margin: 0; color: var(--ink); font-weight: 600; font-size: 1.02rem; line-height: 1.45; }
+.case-result .case-lbl { color: var(--accent-d); }
+@media (max-width: 1000px) { .cases { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .cases { grid-template-columns: 1fr; } }

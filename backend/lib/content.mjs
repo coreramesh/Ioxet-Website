@@ -21,7 +21,7 @@ export const SECTIONS = {
 }
 
 export { normalize } from './company.mjs'
-export const PRODUCTS = ['Amigaa', 'OneERP']
+export const PRODUCTS = ['Amigaa', 'OneERP', 'MeroERP']
 export const MAX_USE_CASES = 6
 export const MAX_TEAM = 30
 export const PHOTO_DIR = 'src/img/team'

@@ -56,15 +56,15 @@ function standard(c = {}) {
   return [
     {
       id: 'amigaa', kind: 'product', status: 'live', name: 'Amigaa', slug: 'amigaa',
-      oneLiner: c.amigaaOneLiner || 'Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.',
-      details: 'Customers expect instant answers, but building a chatbot used to mean hiring developers, managing servers and wiring up every platform separately. Leads from chats slipped through the cracks.\n\nAmigaa brings it all together: build once, deploy everywhere, and never miss a lead.',
+      oneLiner: c.amigaaOneLiner || 'Build AI teammates for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.',
+      details: 'Customers expect instant answers, but building an AI teammate used to mean hiring developers, managing servers and wiring up every platform separately. Leads from chats slipped through the cracks.\n\nAmigaa brings it all together: build once, deploy everywhere, and never miss a lead.',
       externalUrl: c.amigaaUrl || null, signupUrl: null, signinUrl: null,
       audience: c.amigaaAudience || null,
       features: [
-        'No-code builder: Create and launch a fully working AI chatbot from your dashboard. No coding, no servers, no deployment headaches.',
+        'No-code builder: Create and launch a fully working AI teammate from your dashboard. No coding, no servers, no deployment headaches.',
         'Learns from your content: Train it on text you paste, documents you upload (PDF, DOC, DOCX or TXT) or your website, crawled page by page or whole.',
-        'Deploy everywhere: Build your chatbot once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.',
-        "Matches your brand: Set the chatbot's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget.",
+        'Deploy everywhere: Build your teammate once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.',
+        "Matches your brand: Set the teammate's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget.",
         'Knows what visitors want: It recognises the intent in every conversation, so it can tell a casual question from a genuine buying signal.',
         'Smart lead capture: Leads from your website, Messenger, WhatsApp and Instagram are emailed to you and listed in your dashboard.',
       ],
@@ -76,8 +76,8 @@ function standard(c = {}) {
       dataStorage: c.amigaaDataHosting || null,
       trial: c.amigaaTrial || null,
       attributes: [attr('Works with', c.amigaaIntegrations), attr('Languages', c.amigaaLanguages), attr('Price', c.amigaaPricing)].filter(Boolean),
-      seoTitle: 'Amigaa: no-code AI chatbots for your business | IOXET Labs',
-      seoDescription: 'Build an AI chatbot without code, train it on your business, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.',
+      seoTitle: 'Amigaa: no-code AI teammates for your business | IOXET Labs',
+      seoDescription: 'Build an AI teammate without code, train it on your business, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.',
     },
     {
       id: 'oneerp', kind: 'product', status: 'live', name: 'OneERP', slug: 'oneerp',

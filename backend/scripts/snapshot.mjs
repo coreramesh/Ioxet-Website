@@ -298,7 +298,7 @@ const caseId = await addPost('Sample: answering clinic questions with Amigaa', '
     { t: 'h2', c: [t('The problem')] },
     { t: 'p', c: [t('Front desk staff answer the same questions every day. '), t('Calls pile up', { i: true }), t(' at busy times.')] },
     { t: 'h2', c: [t('What the clinic set up')] },
-    { t: 'ol', items: [[t('Wrote its common questions and answers into Amigaa.')], [t('Added the chatbot to its website.')], [t('Asked it to collect appointment requests.')]] },
+    { t: 'ol', items: [[t('Wrote its common questions and answers into Amigaa.')], [t('Added the AI teammate to its website.')], [t('Asked it to collect appointment requests.')]] },
     { t: 'img', name: names[0], alt: 'A sample chart', caption: 'A caption goes under a picture.' },
     { t: 'quote', c: [t('A quote from the customer would go here.')] },
     { t: 'table', head: true, rows: [[[t('Plan')], [t('Price')]], [[t('Amigaa')], [t('NPR 10,000 a month')]]] },

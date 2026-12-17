@@ -25,7 +25,7 @@ export function aboutDefaults(c) {
     hero: {
       kicker: 'About',
       heading: 'We build software that does real work.',
-      lead: `${company} is an AI-first product company${place ? ` in ${place}` : ''}. We make two products: Amigaa, for AI chatbots that answer customers and capture leads, and OneERP, for running the whole business in one place.`,
+      lead: `${company} is an AI-first product company${place ? ` in ${place}` : ''}. We make two products: Amigaa, for AI teammates that answer customers and capture leads, and OneERP, for running the whole business in one place.`,
     },
     stats: [
       { icon: 'calendar', label: 'Founded', value: c.founded || null },

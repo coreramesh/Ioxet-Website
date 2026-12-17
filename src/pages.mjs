@@ -55,16 +55,16 @@ const cards = (items) =>
 
 // Amigaa wording follows amigaa.com (home, About, Pricing and Tutorials pages, read 17 Dec 2026).
 const capabilities = [
-  ['ops', 'No-code builder', 'Create and launch a fully working AI chatbot from your dashboard. No coding, no servers, no deployment headaches.'],
+  ['ops', 'No-code builder', 'Create and launch a fully working AI teammate from your dashboard. No coding, no servers, no deployment headaches.'],
   ['doc', 'Learns from your content', 'Train it on text you paste, documents you upload (PDF, DOC, DOCX or TXT) or your website, crawled page by page or whole.'],
-  ['chat', 'Deploy everywhere', 'Build your chatbot once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.'],
-  ['star', 'Matches your brand', "Set the chatbot's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget."],
+  ['chat', 'Deploy everywhere', 'Build your teammate once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.'],
+  ['star', 'Matches your brand', "Set the teammate's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget."],
   ['target', 'Knows what visitors want', 'It recognises the intent in every conversation, so it can tell a casual question from a genuine buying signal.'],
   ['people', 'Smart lead capture', 'Leads from your website, Messenger, WhatsApp and Instagram are emailed to you and listed in your dashboard.'],
 ]
 
 const steps = [
-  ['Build', 'Create your chatbot from the dashboard, no code needed.'],
+  ['Build', 'Create your teammate from the dashboard, no code needed.'],
   ['Customize', 'Match the icon and theme to your website.'],
   ['Connect', 'Publish on your website, Messenger, WhatsApp and Instagram.'],
   ['Capture', 'Leads arrive in your inbox and your dashboard.'],
@@ -96,7 +96,7 @@ const oneErpLogo = (A, h = 44) => `<img class="prod-logo" src="${A('img/oneerp.s
 const meroErpLogo = (A, h = 64) => `<img class="prod-logo" src="${A('img/meroerp.svg')}" alt="MeroERP" width="${Math.round(h * 455 / 117)}" height="${h}">`
 
 function mock() {
-  return `<figure class="mock" aria-label="Illustration of an Amigaa chatbot answering a customer">
+  return `<figure class="mock" aria-label="Illustration of an Amigaa AI teammate answering a customer">
   <div class="mock-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Amigaa · WhatsApp</b></div>
   <div class="msg me">Do you deliver to Pokhara? I need 50 units for my shop.</div>
   <div class="msg ai"><strong>Yes, we deliver to Pokhara.</strong> Can I take your name and number so our sales team can send you a quote for 50 units?</div>
@@ -109,22 +109,30 @@ function mock() {
 </figure>`
 }
 
-function useCases({ F, maybe, has, PREVIEW }) {
-  const filled = F.useCases.filter((u) => has(u.automated) && has(u.result))
+// Use cases, from admin.ioxet.com > Site content > Use cases. The home page shows every filled case;
+// a product page passes its own name and shows only that product's cases. Hidden until filled.
+function useCases({ F, maybe, has, PREVIEW, esc, A }, only) {
+  const mine = (u) => !only || u.product === only
+  const filled = F.useCases.filter((u) => mine(u) && has(u.automated) && has(u.result))
   if (!PREVIEW && !filled.length) return ''
-  const list = PREVIEW ? F.useCases : filled
-  return `<section class="band" id="use-cases">
+  const list = PREVIEW && !only ? F.useCases : filled
+  if (!list.length) return ''
+  const names = [...new Set(list.map((u) => u.product))]
+  const joined = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
+  return `<section class="sec${only ? ' sec-tint' : ''}" id="use-cases">
   <div class="wrap">
-    <div class="head"><h2>Where it's already working</h2><p>Real results from teams using Amigaa and OneERP.</p></div>
-    <div class="grid3">${list
-      .map(
-        (u) => `<article class="case">
-      <span class="tag">${u.product}</span>
+    <div class="head head-c">${pill('Use cases')}<h2>${only ? `${esc(only)} at work` : 'Where it\u2019s already working'}</h2><p>Real results from businesses using ${esc(joined)}.</p></div>
+    <div class="cases">${list
+      .map((u, i) => {
+        const logo = productLogo(String(u.product).toLowerCase())
+        return `<article class="case">
+      <div class="case-top">${logo ? `<img src="${A(logo.src)}" alt="${esc(u.product)}" width="${Math.round(24 * logo.ratio)}" height="24">` : `<span class="tag">${esc(u.product)}</span>`}<span class="case-no" aria-hidden="true">/${String(i + 1).padStart(2, '0')}</span></div>
       <h3>${maybe(u.who, 'Customer, or a description like "A distributor in Lalitpur"')}</h3>
-      <p><b>Automated:</b> ${maybe(u.automated, 'What was automated')}</p>
-      <p class="result">${maybe(u.result, 'The result, as a figure you can stand behind')}</p>
-    </article>`,
-      )
+      <p class="case-lbl">Automated</p>
+      <p>${maybe(u.automated, 'What was automated')}</p>
+      <div class="case-result"><p class="case-lbl">Result</p><p>${maybe(u.result, 'The result, as a figure you can stand behind')}</p></div>
+    </article>`
+      })
       .join('')}</div>
   </div>
 </section>`
@@ -143,9 +151,9 @@ const home = {
   path: '',
   group: 'Products',
   label: 'Home',
-  title: 'Amigaa by IOXET Labs: AI chatbots that answer customers and capture leads',
+  title: 'Amigaa by IOXET Labs: AI teammates that answer customers and capture leads',
   description:
-    'IOXET Labs makes Amigaa, a no-code AI chatbot for your website, Messenger, WhatsApp and Instagram, and OneERP, an all-in-one ERP. Built in Lalitpur, Nepal.',
+    'IOXET Labs makes Amigaa, a no-code AI teammate for your website, Messenger, WhatsApp and Instagram, and OneERP, an all-in-one ERP. Built in Lalitpur, Nepal.',
   body: (c) => {
     const { L, F, maybe } = c
     const products = menus.productsMega
@@ -159,10 +167,10 @@ const home = {
   <div class="wrap hx-copy">
     <div>
       <p class="prod-mark">${amigaaLogo(c.A, 44)}<span class="pill">by IOXET Labs</span></p>
-      <h1>An AI chatbot that <span class="hl">answers</span> your customers and captures leads.</h1>
+      <h1>An AI teammate that <span class="hl">answers</span> your customers and captures leads.</h1>
     </div>
     <div class="hx-side">
-      <p class="lead">Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.</p>
+      <p class="lead">Build AI teammates for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.</p>
       <div class="actions"><a class="btn btn-go" href="${L('contact/#demo')}">Book a demo</a><a class="btn btn-ghost" href="${L('#how')}">How it works</a></div>
       <p class="fine">${maybe(F.amigaaTrial, 'Trial offer, e.g. "Free 15-day trial"')}</p>
     </div>
@@ -195,7 +203,7 @@ const home = {
 
 <section class="sec" id="how">
   <div class="wrap">
-    <div class="head head-row"><div>${pill('How it works')}<h2>From idea to a live chatbot in four steps</h2></div><a class="btn btn-ghost btn-go" href="${L('contact/#demo')}">Book a demo</a></div>
+    <div class="head head-row"><div>${pill('How it works')}<h2>From idea to a live AI teammate in four steps</h2></div><a class="btn btn-ghost btn-go" href="${L('contact/#demo')}">Book a demo</a></div>
     <div class="picker">
       <div class="pick-list">
         <p class="pick-label"><span>Pick a step</span><span class="pick-count">${steps.length} steps</span></p>
@@ -203,7 +211,7 @@ const home = {
       </div>
       <div class="pick-stage">
         <div class="pick-art" aria-hidden="true"></div>
-        <div class="pick-panel"><span class="pick-num">/ 04</span>${amigaaLogo(c.A, 22)}<b class="pick-title">Build once, deploy everywhere</b><p class="pick-text">Your chatbot answers on your website, Messenger, WhatsApp and Instagram, and every lead lands in your inbox and dashboard.</p></div>
+        <div class="pick-panel"><span class="pick-num">/ 04</span>${amigaaLogo(c.A, 22)}<b class="pick-title">Build once, deploy everywhere</b><p class="pick-text">Your teammate answers on your website, Messenger, WhatsApp and Instagram, and every lead lands in your inbox and dashboard.</p></div>
       </div>
     </div>
   </div>
@@ -268,7 +276,7 @@ ${useCases(c)}
   <div class="wrap reach-in">
     <div>
       <h2>See Amigaa on your own business</h2>
-      <p class="lead">Tell us your website and the questions customers ask most. We'll show you an Amigaa chatbot trained on them.</p>
+      <p class="lead">Tell us your website and the questions customers ask most. We'll show you an Amigaa AI teammate trained on them.</p>
       ${quickContact(F)}
       <div class="actions"><a class="btn btn-go" href="${L('contact/#demo')}">Book a demo</a><a class="btn btn-ghost" href="${L('contact/')}">Contact us</a></div>
     </div>
@@ -520,32 +528,32 @@ const amigaaStats = () => `<figure class="mock glance-card" aria-label="Amigaa a
   <dl class="glance">
     <div><dt>Platforms supported</dt><dd>4</dd></div>
     <div><dt>Lines of code needed</dt><dd>0</dd></div>
-    <div><dt>Chatbot availability</dt><dd>24/7</dd></div>
+    <div><dt>Teammate availability</dt><dd>24/7</dd></div>
   </dl>
   <ul class="glance-chips">${['Website', 'Messenger', 'WhatsApp', 'Instagram'].map((p) => `<li>${p}</li>`).join('')}</ul>
 </figure>`
 const amigaaLeads = [
-  ['target', 'Knows what visitors want', 'The chatbot recognises user intent in every conversation, so it can tell a casual question from a genuine buying signal.'],
+  ['target', 'Knows what visitors want', 'The teammate recognises user intent in every conversation, so it can tell a casual question from a genuine buying signal.'],
   ['globe', 'Leads from web and social', 'Capture inbound leads from your website and from your connected Messenger, WhatsApp and Instagram accounts.'],
   ['bolt', 'Straight to your inbox', 'Every new lead is emailed to you, so your team can follow up while the interest is still fresh.'],
-  ['chart', 'Every lead in one place', "Review the details of every lead from every channel in one dashboard, and set your chatbot's icon and theme from the same place."],
+  ['chart', 'Every lead in one place', "Review the details of every lead from every channel in one dashboard, and set your teammate's icon and theme from the same place."],
 ]
 const amigaaAfter = () => `<section class="sec">
   <div class="wrap">
-    <div class="head"><h2>How it works</h2><p>Whether you're a small shop or a growing company, you can build a chatbot, brand it and put it in front of customers on every channel, without writing a line of code.</p></div>
+    <div class="head"><h2>How it works</h2><p>Whether you're a small shop or a growing company, you can build an AI teammate, brand it and put it in front of customers on every channel, without writing a line of code.</p></div>
     <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
   </div>
 </section>
 <section class="sec sec-tint">
   <div class="wrap">
-    <div class="head"><h2>Conversations aren't enough. You need leads.</h2><p>Your chatbot doesn't just answer questions. It understands what visitors want, captures their details and sends every lead to your inbox and dashboard, so your team can follow up while the interest is still warm.</p></div>
+    <div class="head"><h2>Conversations aren't enough. You need leads.</h2><p>Your teammate doesn't just answer questions. It understands what visitors want, captures their details and sends every lead to your inbox and dashboard, so your team can follow up while the interest is still warm.</p></div>
     <div class="grid-caps">${cards(amigaaLeads)}</div>
   </div>
 </section>`
 const amigaaCta = ({ L }) => `<section class="cta">
   <div class="wrap cta-in">
     <h2>Ready to chat smarter?</h2>
-    <p>Build an AI chatbot that answers your customers and captures leads on every channel. No code required.</p>
+    <p>Build an AI teammate that answers your customers and captures leads on every channel. No code required.</p>
     <a class="btn btn-light" href="${L('contact/#demo')}">Book a demo</a>
   </div>
 </section>`
@@ -653,6 +661,7 @@ ${features}
 ${x.after ? x.after() : ''}
 ${benefits}
 ${details}
+${product ? useCases(c, o.name) : ''}
 ${relatedPosts(o, c)}
 ${x.cta ? x.cta(c) : offerCta(o, c)}`
     },
