@@ -138,6 +138,16 @@ function useCases({ F, maybe, has, PREVIEW, esc, A }, only) {
 </section>`
 }
 
+// A price such as "From NPR 2,900 per user a month", set out as a small "From", the amount, and the
+// rest smaller, so the three pricing cards read the same way. Anything else is shown as written.
+const priceHtml = (v, esc) => {
+  const m = String(v).match(/^(From\s+)?((?:NPR|Rs\.?)\s*[\d,]+)(.*)$/i)
+  return m ? `${m[1] ? '<span class="from">From</span> ' : '<span class="from" aria-hidden="true">&nbsp;</span>'}<b>${esc(m[2])}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ''}` : esc(v)
+}
+
+// The value of a product's fact, such as its Price, as set in the admin.
+const attrOf = (o, label) => o?.attributes?.find((a) => a.label === label)?.value || null
+
 // A small label above a section heading.
 const pill = (t) => `<p class="pill">${t}</p>`
 
@@ -157,6 +167,7 @@ const home = {
   body: (c) => {
     const { L, F, maybe } = c
     const products = menus.productsMega
+    const mero = (F.offerings || []).find((o) => o.slug === 'meroerp' && o.status === 'live')
     return `<section class="hero hx">
   <div class="hx-band">
     <div class="wrap hx-band-in">
@@ -253,21 +264,27 @@ ${useCases(c)}
 
 <section class="sec sec-tint" id="pricing">
   <div class="wrap">
-    <div class="head head-c">${pill('Pricing')}<h2>Choose a plan that fits your team</h2><p>Try Amigaa free before you pay.</p></div>
+    <div class="head head-c">${pill('Pricing')}<h2>Choose a plan that fits your team</h2><p>Try Amigaa and OneERP free before you pay.</p></div>
     <div class="plans">
       <article class="plan plan-main">
         <h3 class="plan-logo">${amigaaLogo(c.A, 40)}</h3>
-        <p class="price">${maybe(F.amigaaPricing, 'Amigaa price, e.g. "From NPR X per month"', (v) => c.esc(v)) || 'Plans for every size'}</p>
+        <p class="price">${maybe(F.amigaaPricing, 'Amigaa price, e.g. "From NPR X per month"', (v) => priceHtml(v, c.esc)) || 'Plans for every size'}</p>
         <ul>${maybe(F.amigaaTrial, 'Trial offer', (v) => `<li>${c.esc(v)}</li>`)}<li>Pay yearly and get 2 months free</li><li>Enterprise: a custom plan for large organisations, with unlimited volume and priority support</li></ul>
         <a class="btn btn-go" href="${L('contact/#demo')}">Book a demo</a>
         <p class="fine"><a href="${L('roi-calculator/')}">Compare it with your staff costs</a></p>
       </article>
       <article class="plan">
         <h3 class="plan-logo">${oneErpLogo(c.A, 40)}</h3>
-        <p class="price">Custom quote</p>
-        <ul>${maybe(F.oneErpPricing, 'How OneERP is priced', (v) => `<li>${c.esc(v)}</li>`)}${maybe(F.oneErpTrial, 'Trial offer', (v) => `<li>${c.esc(v)}</li>`)}<li>Pay only for the modules you turn on, or choose a fixed bundle</li><li>Onboarding, end-user training and help moving over from your old system</li></ul>
+        <p class="price">${maybe(F.oneErpPricing, 'OneERP price, e.g. "From NPR X per user a month"', (v) => priceHtml(v, c.esc))}</p>
+        <ul>${maybe(F.oneErpTrial, 'Trial offer', (v) => `<li>${c.esc(v)}</li>`)}<li>Pay only for the modules you turn on, or choose a fixed bundle</li><li>Onboarding, end-user training and help moving over from your old system</li></ul>
         ${ext(F.oneErpStartUrl, 'Start free trial', 'btn btn-ghost')}
-      </article>
+      </article>${mero ? `
+      <article class="plan">
+        <h3 class="plan-logo"><img class="prod-logo" src="${c.A('img/meroerp.svg')}" alt="MeroERP" width="${Math.round(40 * (productLogo('meroerp')?.ratio || 3))}" height="40"></h3>
+        <p class="price">${maybe(attrOf(mero, 'Price'), 'MeroERP price, e.g. "From NPR X per user a month"', (v) => priceHtml(v, c.esc))}</p>
+        <ul>${['Yearly billing', 'Pay with'].map((k) => attrOf(mero, k) ? `<li>${c.esc(k)}: ${c.esc(attrOf(mero, k))}</li>` : '').join('')}<li>Retailer accounts are free and never use a paid user slot</li></ul>
+        ${ext(mero.signupUrl, 'Register', 'btn btn-ghost')}
+      </article>` : ''}
     </div>
   </div>
 </section>

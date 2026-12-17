@@ -14,7 +14,7 @@
   "oneErpUrl": "https://www.oneerpx.com",
   "oneErpStartUrl": "https://oneerpx.com/register",
   "oneErpLoginUrl": "https://oneerpx.com/login",
-  "oneErpPricing": "Custom quote, based on the modules you use and your team size",
+  "oneErpPricing": "From NPR 2,900 per user a month",
   "oneErpFreePlan": null,
   "oneErpTrial": "Free 15-day trial. No credit card needed, and nothing is billed when it ends.",
   "useCases": [
@@ -288,7 +288,7 @@
       "attributes": [
         {
           "label": "Price",
-          "value": "Custom quote, based on the modules you use and your team size"
+          "value": "From NPR 2,900 per user a month"
         },
         {
           "label": "Payments and delivery",
@@ -340,7 +340,7 @@
       "attributes": [
         {
           "label": "Price",
-          "value": "NPR 1,000 per user slot a month. Retailers are free."
+          "value": "From NPR 1,000 per user a month"
         },
         {
           "label": "Yearly billing",
