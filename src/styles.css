@@ -191,7 +191,7 @@ h1.prod-mark { line-height: 1; }
 .plan h3 { font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em; color: var(--muted); }
 .plan-main { border: 1.5px solid var(--ink); box-shadow: 0 24px 48px -32px rgba(31, 34, 38, .45); }
 .plan .price { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; margin: 0 0 18px; }
-.plan ul { padding: 0; margin: 0 0 24px; list-style: none; display: grid; gap: 10px; color: var(--muted); flex: 1; }
+.plan ul { padding: 0; margin: 0 0 24px; list-style: none; display: grid; gap: 10px; color: var(--muted); flex: 1; align-content: start; }
 .plan li { padding-left: 26px; position: relative; }
 .plan li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 12px; height: 7px; border-left: 2.5px solid var(--accent); border-bottom: 2.5px solid var(--accent); transform: rotate(-45deg); }
 
