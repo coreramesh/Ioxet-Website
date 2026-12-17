@@ -16,6 +16,7 @@ import * as C from './content.mjs'
 import * as CO from './company.mjs'
 import * as AB from './about.mjs'
 import * as OP from './otherpages.mjs'
+import * as OF from './offerings.mjs'
 import * as VC from './views-content.mjs'
 
 const STATIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'static')
@@ -862,6 +863,63 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
     otherHome(res, ctx, { kind: 'ok', text: 'Published. ioxet.com updates in about 2 minutes.' })
   }
 
+  // ---------- Products and Services (offerings.mjs) ----------
+
+  const offeringsList = (res, ctx, note, status = 200) => {
+    const state = contentState()
+    const base = C.normalize(JSON.parse(state.base)), draft = C.normalize(JSON.parse(state.draft))
+    html(res, status, VC.offeringsPage({ ...ctx, counts: counts(ctx.user), list: OF.offeringsOf(draft), base: OF.offeringsOf(base), note }))
+  }
+
+  async function offeringPost(req, res, ctx, id) {
+    checkOrigin(req)
+    const form = await readForm(req, 96 * 1024)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = C.normalize(JSON.parse(state.draft))
+    const list = OF.offeringsOf(draft).slice()
+    const i = id == null ? -1 : list.findIndex((o) => o.id === id)
+    if (id != null && i < 0) return html(res, 404, V.notFoundPage())
+    if (id == null && list.length >= OF.MAX_OFFERINGS) throw new HttpError(400, 'The list is full.')
+    const before = i >= 0 ? list[i] : null
+    const { item, errors } = OF.readOffering(form, list.filter((_, j) => j !== i), before, () => randomBytes(3).toString('hex'))
+    if (Object.keys(errors).length) {
+      return html(res, 400, VC.offeringPage({ ...ctx, counts: counts(ctx.user), item, isNew: id == null, errors, note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }))
+    }
+    if (i >= 0) list[i] = item
+    else list.push(item)
+    saveDraft({ ...draft, offerings: list }, ctx.user)
+    offeringsList(res, ctx, { kind: 'ok', text: `${item.name}: draft saved.` })
+  }
+
+  async function offeringMove(req, res, ctx, id, how) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    const state = contentState()
+    if (!state) return redirect(res, '/content')
+    const draft = C.normalize(JSON.parse(state.draft))
+    const list = OF.offeringsOf(draft).slice()
+    const i = list.findIndex((o) => o.id === id)
+    if (i < 0) return html(res, 404, V.notFoundPage())
+    let note
+    if (how === 'remove') {
+      if (OF.isCore(list[i])) throw new HttpError(400, 'Amigaa and OneERP stay on the site.')
+      const [gone] = list.splice(i, 1)
+      note = `${gone.name} will be taken off the site when you publish.`
+    } else {
+      // Move past the next entry of the same kind, so products and services each keep their order.
+      const step = how === 'up' ? -1 : 1
+      let j = i + step
+      while (j >= 0 && j < list.length && list[j].kind !== list[i].kind) j += step
+      if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]]
+      note = 'Order changed.'
+    }
+    saveDraft({ ...draft, offerings: list }, ctx.user)
+    offeringsList(res, ctx, { kind: 'ok', text: note })
+  }
+
   async function teamMove(req, res, ctx, index, how) {
     checkOrigin(req)
     const form = await readForm(req)
@@ -937,11 +995,28 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       if (method === 'POST') return socialsPost(req, res, ctx)
       return html(res, 200, VC.socialsPage({ ...ctx, counts: counts(ctx.user), list: draft.socials }))
     }
-    m = path.match(/^\/content\/(amigaa|oneerp)$/)
+    m = path.match(/^\/content\/(calculator)$/)
     if (m) {
       if (method === 'POST') return sectionPost(req, res, ctx, m[1])
       return html(res, 200, VC.sectionPage({ ...ctx, counts: counts(ctx.user), key: m[1], values: draft }))
     }
+    // The old Amigaa and OneERP forms moved into Products and Services.
+    m = path.match(/^\/content\/(amigaa|oneerp)$/)
+    if (m && method === 'GET') return redirect(res, `/content/offerings/${m[1]}`)
+    if (path === '/content/offerings' && method === 'GET') return offeringsList(res, ctx)
+    if (path === '/content/offerings/new') {
+      if (method === 'POST') return offeringPost(req, res, ctx, null)
+      return html(res, 200, VC.offeringPage({ ...ctx, counts: counts(ctx.user), item: null, isNew: true }))
+    }
+    m = path.match(/^\/content\/offerings\/([a-z0-9-]{1,40})$/)
+    if (m) {
+      if (method === 'POST') return offeringPost(req, res, ctx, m[1])
+      const item = OF.findOffering(draft, m[1])
+      if (!item) return html(res, 404, V.notFoundPage())
+      return html(res, 200, VC.offeringPage({ ...ctx, counts: counts(ctx.user), item, isNew: false }))
+    }
+    m = path.match(/^\/content\/offerings\/([a-z0-9-]{1,40})\/(up|down|remove)$/)
+    if (m && method === 'POST') return offeringMove(req, res, ctx, m[1], m[2])
     if (path === '/content/use-cases') {
       if (method === 'POST') return useCasesPost(req, res, ctx)
       return html(res, 200, VC.useCasesPage({ ...ctx, counts: counts(ctx.user), list: draft.useCases || [] }))

@@ -5,35 +5,17 @@
 import { companyChanges, companyProblems } from './company.mjs'
 import { aboutChanges, aboutProblems, aboutImages, isAboutImage, IMAGE_DIR } from './about.mjs'
 import { otherChanges } from './otherpages.mjs'
+import { offeringChanges, offeringProblems } from './offerings.mjs'
 
 // Company and contact (general info, locations, contacts, social media) has its own forms: see company.mjs.
 // The simple sections: one form each. `required` fields must be filled before Publish,
 // because the site's build refuses to run without them.
 export const SECTIONS = {
-  amigaa: {
-    title: 'Amigaa',
-    intro: 'The Amigaa page, the home page and the savings calculator.',
+  calculator: {
+    title: 'Savings calculator',
+    intro: 'The Amigaa price the savings calculator starts from. Everything else about Amigaa and OneERP is under Products and Services.',
     fields: [
-      { k: 'amigaaUrl', label: 'Amigaa website', type: 'url' },
-      { k: 'amigaaOneLiner', label: 'One-line description' },
-      { k: 'amigaaAudience', label: 'Who it is for' },
-      { k: 'amigaaIntegrations', label: 'Where it works', type: 'long' },
-      { k: 'amigaaLanguages', label: 'Languages it handles', hint: 'e.g. English and Nepali. Hidden on the site while empty.' },
-      { k: 'amigaaDataHosting', label: 'Where customer data is stored', hint: 'Hidden on the site while empty.' },
-      { k: 'amigaaPricing', label: 'Price, as written', hint: 'e.g. NPR 10,000 a month' },
-      { k: 'amigaaMonthlyPrice', label: 'Monthly price in NPR, as a number', type: 'number', hint: 'Used by the savings calculator.' },
-      { k: 'amigaaTrial', label: 'Trial or pilot offer', hint: 'e.g. Free 30-day pilot. Hidden on the site while empty.' },
-    ],
-  },
-  oneerp: {
-    title: 'OneERP',
-    intro: 'The OneERP page and the pricing section.',
-    fields: [
-      { k: 'oneErpUrl', label: 'OneERP website', type: 'url' },
-      { k: 'oneErpStartUrl', label: '"Start for free" link', type: 'url' },
-      { k: 'oneErpLoginUrl', label: 'Sign-in link', type: 'url' },
-      { k: 'oneErpPricing', label: 'Price, as written', hint: 'e.g. From NPR 2,000 per user a month. Hidden on the site while empty.' },
-      { k: 'oneErpFreePlan', label: 'What "Start for free" gives', hint: 'e.g. Free for up to 3 users. Hidden on the site while empty.' },
+      { k: 'amigaaMonthlyPrice', label: 'Amigaa monthly price in NPR, as a number', type: 'number', hint: 'e.g. 10000. Visitors can change it in the calculator.' },
     ],
   },
 }
@@ -132,6 +114,7 @@ export function changes(base, draft) {
   if (!base || !draft) return out
   out.push(...companyChanges(base, draft))
   out.push(...aboutChanges(base, draft))
+  out.push(...offeringChanges(base, draft))
   for (const s of Object.values(SECTIONS)) {
     for (const f of s.fields) if (JSON.stringify(base[f.k] ?? null) !== JSON.stringify(draft[f.k] ?? null)) out.push(`${s.title}: ${f.label}`)
   }
@@ -157,6 +140,7 @@ export function problems(draft, photoNames) {
   for (const s of Object.values(SECTIONS)) for (const f of s.fields) if (f.required && blank(draft[f.k])) out.push(`${s.title}: ${f.label} is empty.`)
   for (const m of draft.team || []) if (m.photo && !photoNames.has(m.photo)) out.push(`Team: the photo for ${m.name} is missing. Upload it again.`)
   out.push(...aboutProblems(draft, photoNames))
+  out.push(...offeringProblems(draft))
   return out
 }
 

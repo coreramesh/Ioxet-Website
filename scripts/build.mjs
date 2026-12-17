@@ -7,7 +7,7 @@ import { dirname, join, relative, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { facts as F } from '../src/facts.mjs'
-import { pages, footerLegal } from '../src/pages.mjs'
+import { pages, footerLegal, menus } from '../src/pages.mjs'
 import { footerContact } from '../src/contact-parts.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -66,9 +66,11 @@ function asset(page, file) {
 // The use-cases section is left out of the live site until a case is filled in,
 // so its menu link is left out too (it would point at nothing).
 const hasUseCases = F.useCases.some((u) => has(u.automated) && has(u.result))
+// Products and Services open a short menu of their live entries (CSS only: on hover, or when
+// a link inside has keyboard focus). Their top links go to the Products and Services pages.
 const nav = [
-  ['amigaa/', 'Amigaa'],
-  ['oneerp/', 'OneERP'],
+  ['products/', 'Products', menus.products],
+  ...(menus.services.length ? [['services/', 'Services', menus.services]] : []),
   ...(PREVIEW || hasUseCases ? [['#use-cases', 'Use cases']] : []),
   ['#pricing', 'Pricing'],
   ['about/', 'About'],
@@ -77,6 +79,7 @@ const nav = [
 // The short name of a page, for the row of small labels under the header.
 function section(page) {
   if (page.file) return 'Page not found'
+  if (page.section) return page.section
   const first = page.path.split('/')[0]
   return { '': 'Products', amigaa: 'Amigaa', oneerp: 'OneERP', about: 'About', services: 'Setup and training', contact: 'Contact', 'roi-calculator': 'Savings calculator', terms: 'Legal', privacy: 'Legal', faq: 'FAQs', sitemap: 'Sitemap' }[first] || 'IOXET Labs'
 }
@@ -84,8 +87,14 @@ function section(page) {
 function layout(page, css, js) {
   const L = linker(page)
   const A = (f) => asset(page, f)
+  const cur = (to) => (page.path === to ? ' aria-current="page"' : '')
   const navLinks = nav
-    .map(([to, label]) => `<a href="${L(to)}"${page.path === to ? ' aria-current="page"' : ''}>${label}</a>`)
+    .map(([to, label, sub]) => !sub ? `<a href="${L(to)}"${cur(to)}>${label}</a>`
+      : `<div class="dd${sub.some(([s]) => s === page.path) ? ' on' : ''}"><a href="${L(to)}"${cur(to)}>${esc(label)}</a><div class="dd-menu">${sub.map(([s, l]) => `<a href="${L(s)}"${cur(s)}>${esc(l)}</a>`).join('')}</div></div>`)
+    .join('')
+  const mobLinks = nav
+    .map(([to, label, sub]) => !sub ? `<a href="${L(to)}"${cur(to)}>${label}</a>`
+      : `<a href="${L(to)}"${cur(to)}>${esc(label)}</a>${sub.map(([s, l]) => `<a class="sub" href="${L(s)}"${cur(s)}>${esc(l)}</a>`).join('')}`)
     .join('')
   const canonical = F.siteUrl + '/' + page.path
   const ctx = { L, A, F, need, maybe, has, esc, PREVIEW }
@@ -120,7 +129,7 @@ ${PREVIEW ? `<div class="preview-bar">Preview. Highlighted text marks facts stil
     <a class="btn btn-sm desk" href="${L('contact/#demo')}">Book a demo</a>
     <details class="mob">
       <summary aria-label="Menu"><span></span><span></span><span></span></summary>
-      <nav aria-label="Mobile">${navLinks}<a class="btn" href="${L('contact/#demo')}">Book a demo</a></nav>
+      <nav aria-label="Mobile">${mobLinks}<a class="btn" href="${L('contact/#demo')}">Book a demo</a></nav>
     </details>
   </div>
 </header>
@@ -136,13 +145,12 @@ ${page.body(ctx)}
     </div>
     <div>
       <h2>Products</h2>
-      <a href="${L('amigaa/')}">Amigaa</a>
-      <a href="${L('oneerp/')}">OneERP</a>
+      ${menus.products.map(([to, label]) => `<a href="${L(to)}">${esc(label)}</a>`).join('\n      ')}
     </div>
     <div>
       <h2>Company</h2>
       <a href="${L('about/')}">About</a>
-      <a href="${L('services/')}">Setup and training</a>
+      ${menus.services.length ? `<a href="${L('services/')}">Services</a>` : ''}
       <a href="${L('contact/')}">Contact</a>
     </div>
     <div>

@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { normalize, mainLocation, contactsOf, placeOf } from '../backend/lib/company.mjs'
 import { aboutOf } from '../backend/lib/about.mjs'
+import { productFacts } from '../backend/lib/offerings.mjs'
 
 // The admin and this build read company and contact details the same way (backend/lib/company.mjs),
 // including content written before locations, contacts and social links existed.
@@ -21,6 +22,8 @@ const generalEmail = (contactsOf(content, { group: 'general', type: 'email' })[0
 export const facts = {
   siteUrl: 'https://www.ioxet.com',
   ...content,
+  // Amigaa and OneERP facts from Products and Services, once that list has been saved in the admin.
+  ...productFacts(content),
   // Short names the pages already use, worked out from the main location and the contacts.
   company: main?.legalName || 'IOXET Labs Pvt. Ltd.',
   city: main ? placeOf(main) : null,

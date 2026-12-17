@@ -200,8 +200,13 @@ pages['content-contacts.html'] = (await b.go('/content/contacts')).text
 pages['content-social.html'] = (await b.go('/content/social')).text
 // The About editor, with the first icon picker opened to show the choice of icons.
 pages['content-about.html'] = (await b.go('/content/about')).text.replace('<details class="ipk">', '<details class="ipk" open>')
-pages['content-amigaa.html'] = (await b.go('/content/amigaa')).text
-pages['content-oneerp.html'] = (await b.go('/content/oneerp')).text
+pages['content-calculator.html'] = (await b.go('/content/calculator')).text
+// Products and Services: the list, the Amigaa entry, and a sample draft service.
+pages['content-amigaa.html'] = (await b.go('/content/offerings/amigaa')).text
+pages['content-offering-new.html'] = (await b.go('/content/offerings/new')).text
+const sv = await b.go('/content/offerings/new', { form: { csrf: b.csrf(pages['content-offering-new.html']), kind: 'service', status: 'draft', name: 'Sample service', one_liner: 'A sample service, kept as a draft so it is not on the site.', features: 'Sample feature: What it gives you.' } })
+if (sv.status !== 200) throw new Error('sample service was not saved')
+pages['content-offerings.html'] = sv.text
 pages['content-use-cases.html'] = (await b.go('/content/use-cases')).text
 // Sample people marked General, one at the sample US office, so the team list shows roles and stations.
 const tn = await b.go('/content/team/new')
@@ -243,8 +248,8 @@ const LINKS = {
   '/account': 'account.html', '/account/password': 'password.html',
   '/account/authenticator': 'authenticator.html', '/activity': 'activity.html',
   '/pages': 'pages.html', '/pages/new': 'page-new.html',
-  '/content': 'content.html', '/content/company': 'content-company.html', '/content/contacts': 'content-contacts.html', '/content/social': 'content-social.html', '/content/about': 'content-about.html', '/content/amigaa': 'content-amigaa.html',
-  '/content/oneerp': 'content-oneerp.html', '/content/use-cases': 'content-use-cases.html', '/content/team': 'content-team.html',
+  '/content': 'content.html', '/content/company': 'content-company.html', '/content/contacts': 'content-contacts.html', '/content/social': 'content-social.html', '/content/about': 'content-about.html', '/content/calculator': 'content-calculator.html',
+  '/content/offerings': 'content-offerings.html', '/content/offerings/new': 'content-offering-new.html', '/content/offerings/amigaa': 'content-amigaa.html', '/content/use-cases': 'content-use-cases.html', '/content/team': 'content-team.html',
   '/content/team/new': 'content-member.html', '/content/other': 'content-other.html', '/content/other/terms': 'content-terms.html',
   '/content/other/privacy': 'content-terms.html', '/content/other/faqs': 'content-faqs.html',
 }
@@ -255,12 +260,13 @@ const link = (path) => {
   if (/^\/users\/\d+$/.test(path)) return 'user.html'
   if (/^\/pages\/\d+$/.test(path)) return 'page.html'
   if (/^\/content\/team\/\d+$/.test(path)) return 'content-member.html'
+  if (/^\/content\/offerings\/[a-z0-9-]+$/.test(path)) return 'content-amigaa.html'
   return '#'
 }
 const BANNER = '<div class="preview-banner">Preview with sample data. Pages: ' +
   [['index.html', 'Overview'], ['messages.html', 'Messages'], ['message.html', 'One message'], ['users.html', 'Users'],
     ['user.html', 'One user'], ['pages.html', 'Client pages'], ['page.html', 'One page'], ['page-code.html', 'New code'],
-    ['unlock.html', 'Code form (visitor)'], ['content.html', 'Site content'], ['content-company.html', 'Company'], ['content-contacts.html', 'Emails and phones'], ['content-social.html', 'Social media'], ['content-about.html', 'About page'], ['content-team.html', 'Team'],
+    ['unlock.html', 'Code form (visitor)'], ['content.html', 'Site content'], ['content-company.html', 'Company'], ['content-contacts.html', 'Emails and phones'], ['content-social.html', 'Social media'], ['content-about.html', 'About page'], ['content-offerings.html', 'Products and Services'], ['content-amigaa.html', 'One product'], ['content-team.html', 'Team'],
     ['content-other.html', 'Other pages'], ['content-terms.html', 'Terms editor'], ['content-faqs.html', 'FAQs'],
     ['content-published.html', 'After Publish'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
     ['first-password.html', 'First sign-in'], ['authenticator.html', 'Authenticator']]

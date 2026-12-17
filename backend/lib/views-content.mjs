@@ -7,6 +7,7 @@ import { ICONS, iconSvg } from './icons.mjs'
 import { MAX_STATS, MAX_VALUES } from './about.mjs'
 import { ROLES, roleOf, stationOf } from './team.mjs'
 import { LEGAL, MAX_FAQS, legalOf, faqsOf } from './otherpages.mjs'
+import { KINDS, STATUSES, MAX_ATTRS, MAX_LINES, offeringsOf, pathOf, isCore } from './offerings.mjs'
 
 const back = '<p class="small"><a href="/content">← Site content</a></p>'
 const wrap = (o, body) => shell({ ...o, active: 'content', body })
@@ -14,13 +15,13 @@ const errOf = (errors) => (k) => (errors?.[k] ? `<span class="err">${esc(errors[
 
 export function contentHome({ user, session, counts, configured, state, changes, problems, canPublish, canAbout, canOther, last, deploy, note }) {
   if (!configured) {
-    return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: company, locations, contact details, products, prices, use cases and the team.</p></div></div>
+    return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: company, locations, contact details, products and services, use cases and the team.</p></div></div>
 ${noteHtml(note)}
 <section class="box"><h2>Publishing isn't set up yet</h2>
 <p>The admin needs a GitHub key that can update the website's repository. It goes in the server's settings file, never here. The steps are in BACKEND.md under "Step 3".</p></section>`)
   }
   if (!state) {
-    return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: company, locations, contact details, products, prices, use cases and the team.</p></div></div>
+    return wrap({ title: 'Site content', user, session, counts }, `<div class="head"><div><h1>Site content</h1><p class="muted">Edit what ioxet.com says: company, locations, contact details, products and services, use cases and the team.</p></div></div>
 ${noteHtml(note)}
 <section class="box"><h2>Start editing</h2><p>This reads the content that is live on ioxet.com now, so your changes start from it.</p>
 <form method="post" action="/content/load">${csrfField(session)}<button class="btn" type="submit">Load the live content</button></form></section>`)
@@ -33,8 +34,8 @@ ${noteHtml(note)}
     ['contacts', 'Emails and phones', nc ? `${nc} contact${nc === 1 ? '' : 's'}` : 'None yet'],
     ['social', 'Social media', ns ? `${ns} link${ns === 1 ? '' : 's'}` : 'None yet'],
     ...(canAbout ? [['about', 'About page', draft.about ? 'Edited here' : 'Shows the standard text']] : []),
-    ['amigaa', 'Amigaa', draft.amigaaPricing || 'No price yet'],
-    ['oneerp', 'OneERP', draft.oneErpPricing || 'No price yet'],
+    ['offerings', 'Products and Services', offeringsSummary(draft)],
+    ['calculator', 'Savings calculator', draft.amigaaMonthlyPrice ? `Amigaa at NPR ${Number(draft.amigaaMonthlyPrice).toLocaleString('en-US')} a month` : 'No price yet'],
     ['use-cases', 'Use cases', filledCases ? `${filledCases} shown on the site` : 'None yet: the section is hidden'],
     ['team', 'Team', `${(draft.team || []).length} people`],
     ...(canOther ? [['other', 'Other pages', `Terms, Privacy, ${faqsOf(draft).length} FAQ${faqsOf(draft).length === 1 ? '' : 's'}`]] : []),
@@ -414,4 +415,98 @@ ${errors?.all ? `<p class="note bad" role="status">${esc(errors.all)}</p>` : ''}
 ${out.join('\n')}
 <div class="actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="/content/other">Cancel</a></div>
 </form></section>`)
+}
+
+// ---------- Products and Services ----------
+
+function offeringsSummary(draft) {
+  const list = offeringsOf(draft)
+  const n = (kind) => list.filter((o) => o.kind === kind && o.status === 'live').length
+  const drafts = list.filter((o) => o.status !== 'live').length
+  return `${n('product')} product${n('product') === 1 ? '' : 's'}, ${n('service')} service${n('service') === 1 ? '' : 's'} live${drafts ? `, ${drafts} draft${drafts === 1 ? '' : 's'}` : ''}`
+}
+
+export function offeringsPage({ user, session, counts, list, base = [], note }) {
+  const btn = (o, action, label, disabled) =>
+    `<form class="inline" method="post" action="/content/offerings/${esc(o.id)}/${action}">${csrfField(session)}<button class="btn ghost sm" type="submit"${disabled ? ' disabled' : ''}>${label}</button></form>`
+  const table = (kind) => {
+    const rows = list.filter((o) => o.kind === kind)
+    if (!rows.length) return `<p class="empty">No ${kind === 'product' ? 'products' : 'services'} yet.</p>`
+    return `<table class="table"><thead><tr><th>${KINDS[kind]}</th><th>Address</th><th>Status</th><th>Order</th></tr></thead><tbody>
+${rows.map((o, i) => {
+    const was = base.find((b) => b.id === o.id)
+    const changed = !was || JSON.stringify(was) !== JSON.stringify(o)
+    return `<tr><td><a class="row" href="/content/offerings/${esc(o.id)}">${esc(o.name)}</a><span class="muted small sub">${esc(o.oneLiner || '')}</span></td>
+<td class="small">/${esc(pathOf(o))}</td>
+<td>${o.status === 'live' ? '<span class="pill green">Live</span>' : '<span class="pill grey">Draft</span>'}${changed ? '<span class="muted small sub">Unpublished changes</span>' : ''}</td>
+<td><div class="actions">${btn(o, 'up', 'Up', i === 0)}${btn(o, 'down', 'Down', i === rows.length - 1)}</div></td></tr>`
+  }).join('\n')}
+</tbody></table>`
+  }
+  return wrap({ title: 'Products and Services', user, session, counts }, `<div class="head"><div>${back}<h1>Products and Services</h1><p class="muted">Live products appear in the Products menu and each gets its own page. Live services appear in the Services menu and on the Services page. Drafts stay here until you set them to Live. Nothing changes on ioxet.com until an admin publishes.</p></div><a class="btn" href="/content/offerings/new">Add</a></div>
+${noteHtml(note)}
+<section class="box"><h2>Products</h2>${table('product')}</section>
+<section class="box"><h2>Services</h2>${table('service')}</section>`)
+}
+
+const linesOf = (a) => (a || []).join('\n')
+
+export function offeringPage({ user, session, counts, item, isNew, errors, note }) {
+  const err = errOf(errors)
+  const o = item || { kind: 'product', status: 'draft', attributes: [] }
+  const core = isCore(o)
+  const action = isNew ? '/content/offerings/new' : `/content/offerings/${esc(o.id)}`
+  const field = (id, label, value, { max = 300, type = 'text', opt = true, hint = '' } = {}) =>
+    `<div class="fld"><label for="${id}">${label}${opt ? ' <span class="opt">optional</span>' : ''}</label><input id="${id}" name="${id}" type="${type}" maxlength="${max}"${opt ? '' : ' required'} value="${esc(value || '')}">${hint ? `<small>${hint}</small>` : ''}${err(id)}</div>`
+  const area = (id, label, value, rows, { max = 4000, hint = '', mono = false } = {}) =>
+    `<div class="fld"><label for="${id}">${label} <span class="opt">optional</span></label><textarea id="${id}" name="${id}" rows="${rows}" maxlength="${max}"${mono ? ' class="mono"' : ''}>${esc(value || '')}</textarea>${hint ? `<small>${hint}</small>` : ''}${err(id)}</div>`
+  const attrs = [...(o.attributes || [])]
+  const shownRows = Math.min(Math.max(attrs.length + 2, 3), MAX_ATTRS + 2)
+  const attrRows = []
+  for (let i = 0; i < shownRows; i++) {
+    const a = attrs[i] || {}
+    attrRows.push(`<div class="grid2"><div class="fld"><label for="attr_label${i}">Name</label><input id="attr_label${i}" name="attr_label${i}" type="text" maxlength="40" value="${esc(a.label || '')}"></div>
+<div class="fld"><label for="attr_value${i}">Value</label><input id="attr_value${i}" name="attr_value${i}" type="text" maxlength="300" value="${esc(a.value || '')}"></div></div>${errors?.[`attr${i}`] ? `<span class="err">${esc(errors[`attr${i}`])}</span>` : ''}`)
+  }
+  const title = isNew ? 'Add a product or service' : o.name || 'Product or service'
+  return wrap({ title, user, session, counts }, `<div class="head"><div><p class="small"><a href="/content/offerings">← Products and Services</a></p><h1>${esc(title)}</h1>${isNew ? '' : `<p class="muted">Shown at ioxet.com/${esc(pathOf(o))}${o.status === 'live' ? '' : ' once it is Live and published'}.</p>`}</div></div>
+${noteHtml(note)}
+<section class="box"><form class="stack wide" method="post" action="${action}">${csrfField(session)}
+  ${core ? `<p class="small muted">${esc(o.name)} stays live at its address, because the home page is built around it.</p>` : `<fieldset class="choice"><legend>Type</legend>
+    <div class="marks">${Object.entries(KINDS).map(([k, label]) => `<label class="check"><input type="radio" name="kind" value="${k}"${o.kind === k ? ' checked' : ''}> ${label}</label>`).join('')}</div>
+    <small>Products go in the Products menu, at ioxet.com/address/. Services go in the Services menu, at ioxet.com/services/address/.</small>
+  </fieldset>
+  <fieldset class="choice"><legend>Status</legend>
+    <div class="marks">${Object.entries(STATUSES).map(([k, label]) => `<label class="check"><input type="radio" name="status" value="${k}"${(o.status || 'draft') === k ? ' checked' : ''}> ${label}</label>`).join('')}</div>
+    <small>Draft keeps it off the site. Live shows it once an admin publishes.</small>
+  </fieldset>`}
+  ${field('name', 'Name', o.name, { max: 80, opt: false })}
+  ${core ? '' : field('slug', 'Web address', o.slug, { max: 60, hint: 'Made from the name when left empty: lowercase letters, numbers and hyphens. Changing it later breaks links people saved.' })}
+  ${field('one_liner', 'Single-line description', o.oneLiner, { max: 220, opt: false, hint: 'Shown under the name on its page and on the Products or Services page.' })}
+  <div class="fld"><label for="details">Detailed description <span class="opt">optional</span></label><textarea id="details" name="details" class="mono" rows="10" maxlength="20000">${esc(o.details || '')}</textarea>${FORMAT_HELP}${err('details')}</div>
+  ${area('audience', 'Who it is for', o.audience, 2, { max: 600 })}
+  <div class="grid2">
+    ${field('external_url', 'External website', o.externalUrl, { type: 'url', hint: 'e.g. https://www.amigaa.com' })}
+    ${field('signup_url', 'Registration link', o.signupUrl, { type: 'url', hint: 'Where people sign up or start for free.' })}
+  </div>
+  ${field('signin_url', 'Customer sign-in link', o.signinUrl, { type: 'url', hint: 'Shown as "Already a customer? Sign in".' })}
+  ${area('features', 'Features, one per line', linesOf(o.features), 7, { hint: `Up to ${MAX_LINES}. Start a line with a short heading and a colon to give it a title, e.g. "Captures leads: Chats become leads for your team."` })}
+  ${area('benefits', 'Benefits, one per line', linesOf(o.benefits), 4, { hint: `Up to ${MAX_LINES}. The same heading and colon works here.` })}
+  <div class="grid2">
+    ${field('data_storage', 'Where customer data is stored', o.dataStorage)}
+    ${field('trial', 'Trial or pilot offer', o.trial, { max: 200, hint: 'e.g. Free 30-day pilot' })}
+  </div>
+  <fieldset class="choice"><legend>Attributes <span class="opt">optional</span></legend>
+    <small>Any facts as a name and a value, e.g. "Works with" and "Website, WhatsApp, Messenger", or "Languages" and "English and Nepali". Up to ${MAX_ATTRS}. ${core ? 'The home page\'s pricing reads the attribute named "Price"' + (o.id === 'oneerp' ? ' and "Free start"' : '') + '.' : 'Clear both boxes to remove one.'}</small>
+    ${attrRows.join('\n')}
+    ${err('attrs')}
+  </fieldset>
+  <div class="grid2">
+    ${field('seo_title', 'Search title', o.seoTitle, { max: 70, hint: `What Google shows as the link. Leave empty for "${esc(o.name || 'Name')} | IOXET Labs".` })}
+    ${field('seo_description', 'Search description', o.seoDescription, { max: 160, hint: 'One sentence under the link. Leave empty to use the single-line description.' })}
+  </div>
+  <div class="actions"><button class="btn" type="submit">${isNew ? 'Add' : 'Save draft'}</button><a class="btn ghost" href="/content/offerings">Cancel</a></div>
+</form></section>
+${isNew || core ? '' : `<section class="box"><h2>Remove</h2><p class="muted small">Takes ${esc(o.name || 'it')} off the site when the change is published. To hide it for now, set it to Draft instead.</p>
+<form method="post" action="/content/offerings/${esc(o.id)}/remove">${csrfField(session)}<button class="btn danger sm" type="submit">Remove</button></form></section>`}`)
 }

@@ -6,6 +6,7 @@ import { ICONS } from '../backend/lib/icons.mjs'
 import { teamGroups, stationPlace, linkPlatform } from '../backend/lib/team.mjs'
 import { LEGAL, legalOf, faqsOf, renderBody } from '../backend/lib/otherpages.mjs'
 import { facts as FACTS } from './facts.mjs'
+import { liveOf, pathOf, splitLine } from '../backend/lib/offerings.mjs'
 
 const ext = (href, label, cls = '') =>
   `<a class="${cls}" href="${href}" rel="noopener noreferrer">${label}</a>`
@@ -204,84 +205,6 @@ ${cta(c)}`
   },
 }
 
-const amigaa = {
-  path: 'amigaa/',
-  group: 'Products',
-  label: 'Amigaa',
-  title: 'Amigaa: no-code AI chatbots for your business | IOXET Labs',
-  description: 'Build an AI chatbot without code, train it on your business, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.',
-  body: (c) => {
-    const { L, F, maybe } = c
-    const facts = [
-      ['Works with', maybe(F.amigaaIntegrations, 'Systems it connects to today')],
-      ['Languages', maybe(F.amigaaLanguages, 'Languages it handles, e.g. English and Nepali')],
-      ['Your data', maybe(F.amigaaDataHosting, 'Where customer data is stored and processed')],
-    ].filter(([, v]) => v)
-    return `<section class="hero hero-sm">
-  <div class="wrap hero-in">
-    <div class="hero-copy">
-      <p class="kicker">Product</p>
-      <h1>Amigaa</h1>
-      <p class="lead">Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.</p>
-      <div class="actions"><a class="btn" href="${L('contact/#demo')}">Book a demo</a>${F.amigaaUrl ? ext(c.esc(F.amigaaUrl), 'Visit amigaa.com', 'btn btn-ghost') : ''}</div>
-    </div>
-    ${mock()}
-  </div>
-</section>
-<section class="sec">
-  <div class="wrap split-in">
-    <div><h2>Why we built it</h2></div>
-    <div class="prose"><p>Customers expect instant answers, but building a chatbot used to mean hiring developers, managing servers and wiring up every platform separately. Leads from chats slipped through the cracks.</p><p>Amigaa brings it all together: build once, deploy everywhere, and never miss a lead.</p></div>
-  </div>
-</section>
-<section class="sec sec-tint">
-  <div class="wrap">
-    <div class="head"><h2>What it does</h2></div>
-    <div class="grid-caps">${cards(capabilities)}</div>
-  </div>
-</section>
-<section class="sec">
-  <div class="wrap">
-    <div class="head"><h2>How it works</h2></div>
-    <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
-  </div>
-</section>
-${facts.length ? `<section class="sec"><div class="wrap"><div class="head"><h2>The details</h2></div><dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></section>` : ''}
-${cta(c)}`
-  },
-}
-
-const oneerp = {
-  path: 'oneerp/',
-  group: 'Products',
-  label: 'OneERP',
-  title: 'OneERP: all-in-one ERP | IOXET Labs',
-  description: 'OneERP brings accounting, supply chain, HRMS, e-commerce and operations into one platform, with AI in every module.',
-  body: ({ F, maybe }) => `<section class="hero hero-sm">
-  <div class="wrap">
-    <div class="hero-copy narrow">
-      <p class="kicker">Product</p>
-      <h1>OneERP</h1>
-      <p class="lead">One platform for manufacturing, CRM, supply chain and finance. Start small with the modules you need and add more as you grow.</p>
-      <div class="actions">${ext(F.oneErpStartUrl, 'Start for free', 'btn')}${ext(F.oneErpUrl + '/pricing', 'See plans', 'btn btn-ghost')}</div>
-      <p class="fine">Already a customer? ${ext(F.oneErpLoginUrl, 'Log in to OneERP')}</p>
-    </div>
-  </div>
-</section>
-<section class="sec">
-  <div class="wrap">
-    <div class="head"><h2>Modules</h2><p>Each one works alone and shares its data with the rest.</p></div>
-    <div class="grid3">${cards(oneErpModules)}</div>
-  </div>
-</section>
-<section class="sec sec-tint">
-  <div class="wrap split-in">
-    <div><h2>Price</h2><p class="lead">${maybe(F.oneErpPricing, 'OneERP price per user or per month') || 'Plans and prices are on oneerpx.com.'}</p><p>${maybe(F.oneErpFreePlan, 'What the free start includes')}</p></div>
-    <div class="actions">${ext(F.oneErpStartUrl, 'Start for free', 'btn')}</div>
-  </div>
-</section>`,
-}
-
 const about = {
   path: 'about/',
   group: 'Company',
@@ -326,34 +249,6 @@ ${a.values.items.length ? `<section class="sec">
 ${teamSections(F, PREVIEW, A)}
 <section class="sec"><div class="wrap"><p class="more"><a href="${L('contact/')}">Get in touch →</a></p></div></section>`
   },
-}
-
-const services = {
-  path: 'services/',
-  group: 'Company',
-  label: 'Setup and training',
-  title: 'Setup and training | IOXET Labs',
-  description: 'IOXET Labs helps teams set up Amigaa and OneERP: setup, data migration, connections to existing systems and staff training.',
-  body: (c) => `<section class="hero hero-sm">
-  <div class="wrap">
-    <div class="hero-copy narrow">
-      <p class="kicker">Setup and training</p>
-      <h1>Help getting started with our products</h1>
-      <p class="lead">When you choose Amigaa or OneERP, our team can help you get it running well.</p>
-    </div>
-  </div>
-</section>
-<section class="sec">
-  <div class="wrap">
-    <div class="grid-caps">${cards([
-      ['ops', 'Setup', 'We configure the product around how your business already works.'],
-      ['box', 'Data migration', 'We move your existing records in and check they arrived complete.'],
-      ['flow', 'Connections', 'We link the product to the systems you keep using.'],
-      ['people', 'Training', 'Hands-on sessions so your staff are confident from day one.'],
-    ])}</div>
-  </div>
-</section>
-${cta(c)}`,
 }
 
 // Contact form. A plain HTML form with no scripts: it posts to /api/contact, which nginx passes to the
@@ -516,6 +411,132 @@ const notFound = {
 </section>`,
 }
 
+// ---------- Products and Services (admin.ioxet.com > Site content > Products and Services) ----------
+// Every product shares one page layout and every service another, filled from its entry.
+// Amigaa adds its chat illustration, its three steps and its own closing band.
+
+const hostOf = (u) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, '')
+  } catch {
+    return 'website'
+  }
+}
+const howItWorks = () => `<section class="sec">
+  <div class="wrap">
+    <div class="head"><h2>How it works</h2></div>
+    <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+  </div>
+</section>`
+const EXTRAS = {
+  amigaa: { hero: mock, after: howItWorks, cta },
+}
+
+const offerCta = (o, { L, esc }) => `<section class="cta">
+  <div class="wrap cta-in">
+    <h2>Talk to us about ${esc(o.name)}</h2>
+    <p>Tell us about your business and what you need. We'll get back to you, usually within one working day.</p>
+    <a class="btn btn-light" href="${L('contact/#demo')}">${o.kind === 'product' ? 'Book a demo' : 'Get in touch'}</a>
+  </div>
+</section>`
+
+function offeringPage(o) {
+  const x = EXTRAS[o.id] || {}
+  const product = o.kind === 'product'
+  return {
+    path: pathOf(o),
+    group: product ? 'Products' : 'Services',
+    label: o.name,
+    section: o.name,
+    title: o.seoTitle || `${o.name} | IOXET Labs`,
+    description: o.seoDescription || o.oneLiner,
+    body: (c) => {
+      const { L, esc } = c
+      const buttons = [
+        `<a class="btn" href="${L('contact/#demo')}">${product ? 'Book a demo' : 'Get in touch'}</a>`,
+        o.signupUrl ? ext(esc(o.signupUrl), 'Get started', 'btn btn-ghost') : '',
+        o.externalUrl ? ext(esc(o.externalUrl), `Visit ${esc(hostOf(o.externalUrl))}`, 'btn btn-ghost') : '',
+      ].join('')
+      const copy = `<div class="hero-copy${x.hero ? '' : ' narrow'}">
+      <p class="kicker">${product ? 'Product' : 'Service'}</p>
+      <h1>${esc(o.name)}</h1>
+      <p class="lead">${esc(o.oneLiner)}</p>
+      <div class="actions">${buttons}</div>
+      ${o.trial ? `<p class="fine">${esc(o.trial)}</p>` : ''}
+      ${o.signinUrl ? `<p class="fine">Already a customer? ${ext(esc(o.signinUrl), 'Sign in')}</p>` : ''}
+    </div>`
+      const who = o.audience ? `<p class="kicker">Who it's for</p><p>${esc(o.audience)}</p>` : ''
+      const overview = o.details
+        ? `<section class="sec"><div class="wrap split-in"><div><h2>About ${esc(o.name)}</h2>${who}</div><div class="prose">${renderBody(o.details, textLink(L))}</div></div></section>`
+        : o.audience ? `<section class="sec"><div class="wrap"><div class="head"><h2>Who it's for</h2><p>${esc(o.audience)}</p></div></div></section>` : ''
+      const features = o.features?.length ? `<section class="sec sec-tint"><div class="wrap">
+    <div class="head"><h2>${product ? 'What it does' : 'What you get'}</h2></div>
+    <div class="grid-caps">${o.features.map((l, i) => {
+        const [h, t] = splitLine(l)
+        return `<article class="card"><span class="n">${String(i + 1).padStart(2, '0')}</span>${h ? `<h3>${esc(h)}</h3>` : ''}<p>${esc(t)}</p></article>`
+      }).join('')}</div>
+  </div></section>` : ''
+      const benefits = o.benefits?.length ? `<section class="sec"><div class="wrap">
+    <div class="head"><h2>How it helps</h2></div>
+    <ul class="benefits">${o.benefits.map((l) => {
+        const [h, t] = splitLine(l)
+        return `<li><span class="ic">${icon.check}</span><p>${h ? `<b>${esc(h)}</b> ` : ''}${esc(t)}</p></li>`
+      }).join('')}</ul>
+  </div></section>` : ''
+      const facts = [
+        ...(o.attributes || []).map((a) => [a.label, a.value]),
+        ...(o.dataStorage ? [['Your data', o.dataStorage]] : []),
+        ...(o.trial ? [['Trial or pilot', o.trial]] : []),
+      ]
+      const details = facts.length ? `<section class="sec${o.benefits?.length ? ' sec-tint' : ''}"><div class="wrap"><div class="head"><h2>The details</h2></div><dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></section>` : ''
+      return `<section class="hero hero-sm">
+  <div class="wrap${x.hero ? ' hero-in' : ''}">
+    ${copy}
+    ${x.hero ? x.hero() : ''}
+  </div>
+</section>
+${overview}
+${features}
+${x.after ? x.after() : ''}
+${benefits}
+${details}
+${x.cta ? x.cta(c) : offerCta(o, c)}`
+    },
+  }
+}
+
+const liveProducts = liveOf(FACTS, 'product')
+const liveServices = liveOf(FACTS, 'service')
+
+// The Products and Services pages: a card for each live entry.
+const offerList = (kind, list) => ({
+  path: kind === 'product' ? 'products/' : 'services/',
+  group: kind === 'product' ? 'Products' : 'Services',
+  label: kind === 'product' ? 'All products' : 'All services',
+  section: kind === 'product' ? 'Products' : 'Services',
+  title: kind === 'product' ? 'Products | IOXET Labs' : 'Services | IOXET Labs',
+  description: kind === 'product'
+    ? `Software made by IOXET Labs: ${list.map((o) => o.name).join(', ')}.`
+    : 'Services from IOXET Labs: help setting up and using our products.',
+  body: ({ L, esc }) => `<section class="hero hero-sm">
+  <div class="wrap"><div class="hero-copy narrow">
+    <p class="kicker">${kind === 'product' ? 'Products' : 'Services'}</p>
+    <h1>${kind === 'product' ? 'Our products' : 'Our services'}</h1>
+    <p class="lead">${kind === 'product' ? 'Software we build and run at IOXET Labs.' : 'Help from our team, so our products work well for you.'}</p>
+  </div></div>
+</section>
+<section class="sec"><div class="wrap">
+  ${list.length ? `<div class="grid3 offers">${list.map((o) => `<article class="card offer"><h2><a href="${L(pathOf(o))}">${esc(o.name)}</a></h2><p>${esc(o.oneLiner)}</p><p class="more"><a href="${L(pathOf(o))}" aria-hidden="true" tabindex="-1">More about ${esc(o.name)} →</a></p></article>`).join('')}</div>`
+    : `<p class="lead">Nothing is listed here right now. <a href="${L('contact/')}">Ask us</a> what we can do for you.</p>`}
+</div></section>`,
+})
+
+// The header's Products and Services menus and the footer's Products column.
+export const menus = {
+  products: liveProducts.map((o) => [pathOf(o), o.name]),
+  services: liveServices.map((o) => [pathOf(o), o.name]),
+}
+
 // ---------- Other pages (admin.ioxet.com > Site content > Other pages) ----------
 
 // A path such as "contact/" in the text becomes a link that works from this page.
@@ -572,7 +593,7 @@ ${faqList.map((f) => `<details class="faq-item"><summary>${esc(f.q)}</summary><d
 }
 
 // Sitemap: every listed page by group, made at build time, so it never needs editing.
-const SITEMAP_GROUPS = ['Products', 'Company', 'Help and legal']
+const SITEMAP_GROUPS = ['Products', 'Services', 'Company', 'Help and legal']
 const sitemap = {
   path: 'sitemap/',
   group: 'Help and legal',
@@ -601,4 +622,4 @@ export const footerLegal = [
   ['sitemap/', 'Sitemap'],
 ]
 
-export const pages = [home, amigaa, oneerp, roi, about, services, contact, ...(faqList.length ? [faq] : []), terms, privacy, sitemap, contactThanks, contactProblem, contactBusy, notFound]
+export const pages = [home, offerList('product', liveProducts), ...liveProducts.map(offeringPage), roi, offerList('service', liveServices), ...liveServices.map(offeringPage), about, contact, ...(faqList.length ? [faq] : []), terms, privacy, sitemap, contactThanks, contactProblem, contactBusy, notFound]
