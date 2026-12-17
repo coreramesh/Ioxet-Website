@@ -218,6 +218,36 @@ export function gitHub({ token, repo, branch = 'main', fetchImpl = fetch, api = 
       await call('PATCH', `/git/refs/heads/${branch}`, { sha: made.sha, force: false })
       return { commit: made.sha, blobSha: entries[0].sha }
     },
+    // One commit that changes a JSON file by `update(current)` (current is null when the file
+    // doesn't exist yet) and adds pictures [{ path, data }]. The change is worked out from the file
+    // as it is on GitHub at that moment, so other people's changes to it are kept. Tried twice if
+    // someone else's commit lands in between.
+    async updateJson({ path, update, files = [], message }) {
+      for (let attempt = 0; ; attempt++) {
+        const parent = await head()
+        let current = null
+        try {
+          current = JSON.parse((await fileAt(parent, path)).text)
+        } catch (e) {
+          if (!(e instanceof GitHubError && e.status === 404)) throw e
+        }
+        const text = JSON.stringify(update(current), null, 2) + '\n'
+        const commit = await call('GET', `/git/commits/${parent}`)
+        const entries = [{ path, mode: '100644', type: 'blob', sha: (await call('POST', '/git/blobs', { content: text, encoding: 'utf-8' })).sha }]
+        for (const f of files) {
+          const blob = await call('POST', '/git/blobs', { content: Buffer.from(f.data).toString('base64'), encoding: 'base64' })
+          entries.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha })
+        }
+        const tree = await call('POST', '/git/trees', { base_tree: commit.tree.sha, tree: entries })
+        const made = await call('POST', '/git/commits', { message, tree: tree.sha, parents: [parent] })
+        try {
+          await call('PATCH', `/git/refs/heads/${branch}`, { sha: made.sha, force: false })
+          return { commit: made.sha }
+        } catch (e) {
+          if (attempt >= 1 || !(e instanceof GitHubError && (e.status === 409 || e.status === 422))) throw e
+        }
+      }
+    },
     // The deploy started by a commit: { status, conclusion, url } or null if not seen yet.
     async deployOf(commit) {
       const r = await call('GET', `/actions/runs?head_sha=${commit}&per_page=1`)

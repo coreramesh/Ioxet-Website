@@ -72,6 +72,7 @@ const nav = [
   ['products/', 'Products', menus.products],
   ...(menus.services.length ? [['services/', 'Services', menus.services]] : []),
   ...(PREVIEW || hasUseCases ? [['#use-cases', 'Use cases']] : []),
+  ...(menus.resources.length ? [['resources/', 'Resources', menus.resources]] : []),
   ['#pricing', 'Pricing'],
   ['about/', 'About'],
 ]
@@ -90,7 +91,7 @@ function layout(page, css, js) {
   const cur = (to) => (page.path === to ? ' aria-current="page"' : '')
   const navLinks = nav
     .map(([to, label, sub]) => !sub ? `<a href="${L(to)}"${cur(to)}>${label}</a>`
-      : `<div class="dd${sub.some(([s]) => s === page.path) ? ' on' : ''}"><a href="${L(to)}"${cur(to)}>${esc(label)}</a><div class="dd-menu">${sub.map(([s, l]) => `<a href="${L(s)}"${cur(s)}>${esc(l)}</a>`).join('')}</div></div>`)
+      : `<div class="dd${sub.some(([s]) => s === page.path) || (to === 'resources/' && page.path.startsWith(to)) ? ' on' : ''}"><a href="${L(to)}"${cur(to)}>${esc(label)}</a><div class="dd-menu">${sub.map(([s, l]) => `<a href="${L(s)}"${cur(s)}>${esc(l)}</a>`).join('')}</div></div>`)
     .join('')
   const mobLinks = nav
     .map(([to, label, sub]) => !sub ? `<a href="${L(to)}"${cur(to)}>${label}</a>`
@@ -106,7 +107,7 @@ function layout(page, css, js) {
 <title>${esc(page.title)}</title>
 ${PREVIEW ? '<meta name="claude:search" content="Preview of the rebuilt IOXET Labs website. It presents Amigaa, a no-code AI chatbot builder, and OneERP, an all-in-one ERP, with product, pricing, about and contact pages. Light, clean product-company design with blue accents.">\n' : ''}<meta name="description" content="${esc(page.description)}">${page.noindex || SUBPATH ? '\n<meta name="robots" content="noindex">' : ''}
 <link rel="canonical" href="${canonical}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${page.type === 'article' ? 'article' : 'website'}">
 <meta property="og:site_name" content="IOXET Labs">
 <meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.description)}">
@@ -151,6 +152,7 @@ ${page.body(ctx)}
       <h2>Company</h2>
       <a href="${L('about/')}">About</a>
       ${menus.services.length ? `<a href="${L('services/')}">Services</a>` : ''}
+      ${menus.resources.length ? `<a href="${L('resources/')}">Resources</a>` : ''}
       <a href="${L('contact/')}">Contact</a>
     </div>
     <div>
@@ -178,6 +180,8 @@ await rm(out, { recursive: true, force: true })
 await mkdir(out, { recursive: true })
 await copyDir(join(root, 'src/fonts'), join(out, 'fonts'))
 await copyDir(join(root, 'src/img'), join(out, 'img'))
+// Pictures for a sample posts file (POSTS_CONTENT), when trying one out.
+if (process.env.POSTS_IMAGES) await copyDir(process.env.POSTS_IMAGES, join(out, 'img/posts'))
 
 // Fingerprint the stylesheet so it can be cached for a year.
 const css = await readFile(join(root, 'src/styles.css'))

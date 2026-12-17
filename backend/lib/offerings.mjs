@@ -20,6 +20,7 @@ const RESERVED = new Set([
   'about', 'contact', 'services', 'products', 'terms', 'privacy', 'faq', 'sitemap', 'roi-calculator',
   'img', 'fonts', 'admin-preview', 'new-preview', 'api', 'assets', 'shikhar-preview', 'ioxet-labs-admin',
   'index', '404', 'robots', 'sitemap-xml', 'faq-sample', 'about-sample', 'team-sample', 'two-offices', 'offerings-sample',
+  'resources', 'posts-sample',
 ])
 
 const blank = (v) => v == null || String(v).trim() === ''

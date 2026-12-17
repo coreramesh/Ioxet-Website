@@ -12,6 +12,7 @@ import { createApp, readConfig } from '../lib/app.mjs'
 import { hashPassword } from '../lib/passwords.mjs'
 import { newSecret, codeAt, stepNow } from '../lib/totp.mjs'
 import { assemble } from '../lib/clientpages.mjs'
+import { deflateSync } from 'node:zlib'
 
 const out = process.argv[2]
 if (!out) {
@@ -50,6 +51,7 @@ const fakeGitHub = async (url, opts = {}) => {
   if (p === '/contents/content/site.json') return ok({ sha: 'b1', content: Buffer.from(siteJson).toString('base64') })
   if (p === '/contents/src/img/team') return ok(teamPhotos.map((name) => ({ name })))
   if (p === '/contents/src/img/about') return { ok: false, status: 404, json: async () => ({}) }
+  if (p === '/contents/content/posts.json') return { ok: false, status: 404, json: async () => ({}) }
   if (p.startsWith('/git/commits/') && (opts.method || 'GET') === 'GET') return ok({ tree: { sha: 't1' } })
   if (p === '/actions/runs') return ok({ workflow_runs: [{ status: 'completed', conclusion: 'success', html_url: '#' }] })
   return ok({ sha: 'x' + Math.random().toString(16).slice(2) })
@@ -94,7 +96,7 @@ function browser() {
     return { status: res.status, location: res.headers.get('location'), text: await res.text() }
   }
   const csrf = (text) => text.match(/name="csrf" value="([^"]+)"/)?.[1]
-  return { go, csrf }
+  return { go, csrf, cookie: () => cookie }
 }
 
 // Sample contact messages, sent through the real form handler.
@@ -110,6 +112,44 @@ const samples = [
 for (const [name, email, company, phone, topic, reply_by, message] of samples) {
   clock += 3600000 * 2
   await visitor.go('/api/contact', { form: { name, email, company, phone, topic, reply_by, message, website: '' }, origin: 'https://ioxet.com' })
+}
+
+// A small PNG drawn here (a few bars on a light background), for the sample post pictures.
+function samplePng(seed = 0, w = 960, h = 540) {
+  const crc = (buf) => {
+    let c = ~0
+    for (const byte of buf) {
+      c ^= byte
+      for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1
+    }
+    return ~c >>> 0
+  }
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4)
+    len.writeUInt32BE(data.length)
+    const td = Buffer.concat([Buffer.from(type, 'ascii'), data])
+    const c = Buffer.alloc(4)
+    c.writeUInt32BE(crc(td))
+    return Buffer.concat([len, td, c])
+  }
+  const raw = Buffer.alloc((w * 3 + 1) * h)
+  const bars = [0.35, 0.55, 0.45, 0.75, 0.62, 0.88]
+  for (let y = 0; y < h; y++) {
+    const row = y * (w * 3 + 1)
+    for (let x = 0; x < w; x++) {
+      let col = [236, 239, 243]
+      const i = Math.floor((x - 120) / 130)
+      const inBar = i >= 0 && i < 6 && (x - 120) % 130 < 80 && y > h - 70 - bars[(i + seed) % 6] * (h - 140) && y < h - 70
+      if (inBar) col = i === 5 ? [27, 117, 187] : [185, 190, 199]
+      raw.set(col, row + 1 + x * 3)
+    }
+  }
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(w, 0)
+  ihdr.writeUInt32BE(h, 4)
+  ihdr[8] = 8
+  ihdr[9] = 2
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])
 }
 
 const pages = {}
@@ -226,6 +266,54 @@ pages['content-faqs.html'] = (await b.go('/content/other/faqs')).text
 pages['content-published.html'] = (await b.go('/content/publish', { form: { csrf: b.csrf(pages['content.html']) } })).text
 pages['activity.html'] = (await b.go('/activity')).text
 
+// Posts: four sample posts in different states, and the editor with formatted text and pictures.
+const pics = {}
+const addPost = async (title, category, fields, action, picCount = 0) => {
+  clock += 3600000
+  const n = await b.go('/posts/new')
+  const made = await b.go('/posts/new', { form: { csrf: b.csrf(n.text), title, category } })
+  const id = made.location.match(/\d+/)[0]
+  const names = []
+  for (let i = 0; i < picCount; i++) {
+    const fd = new FormData()
+    fd.append('csrf', b.csrf(n.text))
+    fd.append('image', new Blob([samplePng(i)], { type: 'image/png' }), 'sample.png')
+    const r = await fetch(`${base}/posts/${id}/images`, { method: 'POST', body: fd, headers: { cookie: b.cookie(), origin: ADMIN } })
+    const j = await r.json()
+    if (!j.name) throw new Error('sample picture was not uploaded')
+    pics[j.name] = samplePng(i)
+    names.push(j.name)
+  }
+  const body = typeof fields.body === 'function' ? fields.body(names) : fields.body
+  const r = await b.go(`/posts/${id}`, { multipart: { csrf: b.csrf(n.text), title, category, slug: '', summary: '', related: '', author_name: 'Ramesh', ...fields, body: JSON.stringify(body), action } })
+  if (r.status !== 200) throw new Error(`sample post was not saved: ${r.status}`)
+  return id
+}
+const t = (x, m = {}) => ({ x, ...m })
+const caseId = await addPost('Sample: answering clinic questions with Amigaa', 'use-cases', {
+  summary: 'A sample use case, to show how a post looks.',
+  related: 'amigaa',
+  body: (names) => [
+    { t: 'p', c: [t('This is a '), t('sample post', { b: true }), t(' to show the editor. Select text and use the buttons above to format it.')] },
+    { t: 'h2', c: [t('The problem')] },
+    { t: 'p', c: [t('Front desk staff answer the same questions every day. '), t('Calls pile up', { i: true }), t(' at busy times.')] },
+    { t: 'h2', c: [t('What the clinic set up')] },
+    { t: 'ol', items: [[t('Wrote its common questions and answers into Amigaa.')], [t('Added the chatbot to its website.')], [t('Asked it to collect appointment requests.')]] },
+    { t: 'img', name: names[0], alt: 'A sample chart', caption: 'A caption goes under a picture.' },
+    { t: 'quote', c: [t('A quote from the customer would go here.')] },
+    { t: 'table', head: true, rows: [[[t('Plan')], [t('Price')]], [[t('Amigaa')], [t('NPR 10,000 a month')]]] },
+    { t: 'p', c: [t('See '), t('Amigaa', { a: '/amigaa/' }), t(' or '), t('book a demo', { a: '/contact/#demo' }), t('.')] },
+  ],
+}, 'publish', 1)
+await addPost('Sample: your first week with OneERP', 'docs', { related: 'oneerp', body: [{ t: 'p', c: [t('A sample guide, published and then changed.')] }] }, 'publish')
+const docId = String(Number(caseId) + 1)
+await b.go(`/posts/${docId}`, { multipart: { csrf: b.csrf(pages['content.html']), title: 'Sample: your first week with OneERP (changed)', category: 'docs', slug: 'sample-your-first-week-with-oneerp', author_name: 'Ramesh', body: JSON.stringify([{ t: 'p', c: [t('A sample guide, published and then changed.')] }]), action: 'save' } })
+await addPost('Sample: a longer answer to a common question', 'faqs', { body: [{ t: 'p', c: [t('Sent for review by someone who writes but does not publish.')] }] }, 'review')
+await addPost('Sample: news from IOXET Labs', 'general', { body: [{ t: 'p', c: [t('A draft.')] }] }, 'save')
+pages['posts.html'] = (await b.go('/posts')).text
+pages['post-new.html'] = (await b.go('/posts/new')).text
+pages['post-edit.html'] = (await b.go(`/posts/${caseId}`)).text
+
 // The first-sign-in screens, as the sample HR user would see them.
 const hr = browser()
 await hr.go('/login', { form: { username: 'hr.sample', password: 'sample-password-1' } })
@@ -252,6 +340,7 @@ const LINKS = {
   '/content/offerings': 'content-offerings.html', '/content/offerings/new': 'content-offering-new.html', '/content/offerings/amigaa': 'content-amigaa.html', '/content/use-cases': 'content-use-cases.html', '/content/team': 'content-team.html',
   '/content/team/new': 'content-member.html', '/content/other': 'content-other.html', '/content/other/terms': 'content-terms.html',
   '/content/other/privacy': 'content-terms.html', '/content/other/faqs': 'content-faqs.html',
+  '/posts': 'posts.html', '/posts/new': 'post-new.html',
 }
 const link = (path) => {
   if (path.startsWith('/static/')) return path.split('?')[0].slice(1)
@@ -261,6 +350,9 @@ const link = (path) => {
   if (/^\/pages\/\d+$/.test(path)) return 'page.html'
   if (/^\/content\/team\/\d+$/.test(path)) return 'content-member.html'
   if (/^\/content\/offerings\/[a-z0-9-]+$/.test(path)) return 'content-amigaa.html'
+  if (/^\/posts\/\d+$/.test(path)) return 'post-edit.html'
+  if (/^\/posts\?/.test(path)) return 'posts.html'
+  if (/^\/posts\/image\/[a-z0-9.-]+$/.test(path)) return 'posts-img/' + path.split('/').pop()
   return '#'
 }
 const BANNER = '<div class="preview-banner">Preview with sample data. Pages: ' +
@@ -268,7 +360,7 @@ const BANNER = '<div class="preview-banner">Preview with sample data. Pages: ' +
     ['user.html', 'One user'], ['pages.html', 'Client pages'], ['page.html', 'One page'], ['page-code.html', 'New code'],
     ['unlock.html', 'Code form (visitor)'], ['content.html', 'Site content'], ['content-company.html', 'Company'], ['content-contacts.html', 'Emails and phones'], ['content-social.html', 'Social media'], ['content-about.html', 'About page'], ['content-offerings.html', 'Products and Services'], ['content-amigaa.html', 'One product'], ['content-team.html', 'Team'],
     ['content-other.html', 'Other pages'], ['content-terms.html', 'Terms editor'], ['content-faqs.html', 'FAQs'],
-    ['content-published.html', 'After Publish'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
+    ['content-published.html', 'After Publish'], ['posts.html', 'Posts'], ['post-edit.html', 'Post editor'], ['post-new.html', 'New post'], ['activity.html', 'Sign-in log'], ['account.html', 'Account'], ['login.html', 'Sign-in'],
     ['first-password.html', 'First sign-in'], ['authenticator.html', 'Authenticator']]
     .map(([f, n]) => `<a href="${f}">${n}</a>`).join(' · ') +
   ' · <a href="../index.html">Back to the site</a></div>'
@@ -285,6 +377,8 @@ for (const [file, text] of Object.entries(pages)) {
   await writeFile(join(out, file), html)
 }
 await cp(join(HERE, '..', 'static'), join(out, 'static'), { recursive: true })
+await mkdir(join(out, 'posts-img'), { recursive: true })
+for (const [name, data] of Object.entries(pics)) await writeFile(join(out, 'posts-img', name), data)
 const css = await readFile(join(out, 'static', 'admin.css'), 'utf8')
 await writeFile(join(out, 'static', 'admin.css'), css +
   '\n/* Preview only */\n.preview-banner { background: #fff4d6; color: #5c4400; text-align: center; padding: 8px 16px; font-size: 14px; border-bottom: 1px solid #f0d98c; }\n.preview-banner a { color: inherit; font-weight: 600; }\n')

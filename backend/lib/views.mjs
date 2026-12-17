@@ -10,8 +10,8 @@ const CSS_V = createHash('sha256').update(readFileSync(new URL('../static/admin.
 export const ROLE_NAMES = { admin: 'Admin', editor: 'Editor', hr: 'HR' }
 export const ROLE_HELP = {
   admin: 'Everything, including users and the sign-in log.',
-  editor: 'Messages, client pages and site content (an admin publishes it).',
-  hr: 'Jobs and applications, once careers is added.',
+  editor: 'Messages, client pages, site content (an admin publishes it) and posts (an editor publishes those).',
+  hr: 'Writing posts (an admin or editor publishes them), and jobs once careers is added.',
 }
 
 const fmt = (ms) => {
@@ -49,6 +49,7 @@ const NAV = [
   { key: 'messages', href: '/messages', label: 'Messages', roles: ['admin', 'editor'] },
   { key: 'pages', href: '/pages', label: 'Client pages', roles: ['admin', 'editor'] },
   { key: 'content', href: '/content', label: 'Site content', roles: ['admin', 'editor'] },
+  { key: 'posts', href: '/posts', label: 'Posts', roles: ['admin', 'editor', 'hr'] },
   { key: 'jobs', label: 'Careers', soon: true, roles: ['admin', 'hr'] },
   { key: 'users', href: '/users', label: 'Users', roles: ['admin'] },
   { key: 'activity', href: '/activity', label: 'Sign-in log', roles: ['admin'] },

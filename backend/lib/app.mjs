@@ -18,9 +18,11 @@ import * as AB from './about.mjs'
 import * as OP from './otherpages.mjs'
 import * as OF from './offerings.mjs'
 import * as VC from './views-content.mjs'
+import * as P from './posts.mjs'
+import * as VPo from './views-posts.mjs'
 
 const STATIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'static')
-const STATIC_TYPES = { '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
+const STATIC_TYPES = { '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.js': 'text/javascript; charset=utf-8' }
 
 const MIN = 60 * 1000
 const CODE_STAGE_MS = 5 * MIN
@@ -41,7 +43,13 @@ const CAN = {
   about: ['admin'],
   // Other pages (Terms, Privacy, FAQs): admins and editors both edit and publish them.
   otherPages: ['admin', 'editor'],
+  // Posts: every signed-in member writes; admins and editors edit anyone's post and publish.
+  posts: ['admin', 'editor', 'hr'],
+  publishPosts: ['admin', 'editor'],
 }
+
+// The post editor is the one admin page that runs a script: its own, from this server.
+const EDITOR_CSP = "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data: blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
 const sha = (s) => createHash('sha256').update(s).digest('hex')
 const same = (a, b) => {
@@ -1118,8 +1126,251 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
 
   // ---------- static files ----------
 
+  // ---------- Posts (posts.mjs) ----------
+
+  const postRow = (id) => db.prepare('SELECT * FROM posts WHERE id = ?').get(id) || null
+  const canEditPost = (user, row) => CAN.publishPosts.includes(user.role) || row.author_id === user.id
+  const postImages = (id) => db.prepare('SELECT name, type, width, height, in_repo FROM post_images WHERE post_id = ?').all(id)
+  const offeringsForPosts = () => {
+    const state = contentState()
+    return state ? OF.offeringsOf(C.normalize(JSON.parse(state.base))) : OF.offeringsOf({})
+  }
+  const authorsList = () => db.prepare(`SELECT DISTINCT u.id, COALESCE(NULLIF(u.name, ''), u.username) AS name FROM posts p JOIN users u ON u.id = p.author_id ORDER BY name`).all()
+
+  function postsList(res, ctx, url, note, status = 200) {
+    const q = url ? url.searchParams : new URLSearchParams()
+    const f = {
+      category: P.CATEGORY_KEYS.includes(q.get('category')) ? q.get('category') : '',
+      status: Object.keys(P.STATUS_NAMES).includes(q.get('status')) ? q.get('status') : '',
+      author: /^\d{1,9}$/.test(q.get('author') || '') ? q.get('author') : '',
+      sort: ['updated', 'published', 'title', 'category'].includes(q.get('sort')) ? q.get('sort') : 'updated',
+      q: String(q.get('q') || '').trim().slice(0, 80),
+    }
+    let rows = db.prepare(`SELECT p.*, COALESCE(NULLIF(u.name, ''), u.username) AS author_user FROM posts p LEFT JOIN users u ON u.id = p.author_id`).all()
+      .map((r) => ({ ...r, state: P.statusOf(r) }))
+    if (f.category) rows = rows.filter((r) => r.category === f.category)
+    if (f.status) rows = rows.filter((r) => r.state === f.status)
+    if (f.author) rows = rows.filter((r) => String(r.author_id) === f.author)
+    if (f.q) rows = rows.filter((r) => r.title.toLowerCase().includes(f.q.toLowerCase()))
+    const by = {
+      updated: (a, b) => b.updated_at - a.updated_at,
+      published: (a, b) => (b.published_at || 0) - (a.published_at || 0) || b.updated_at - a.updated_at,
+      title: (a, b) => a.title.localeCompare(b.title),
+      category: (a, b) => P.CATEGORY_KEYS.indexOf(a.category) - P.CATEGORY_KEYS.indexOf(b.category) || b.updated_at - a.updated_at,
+    }[f.sort]
+    rows.sort(by)
+    const total = db.prepare('SELECT COUNT(*) n FROM posts').get().n
+    html(res, status, VPo.postsPage({ ...ctx, counts: counts(ctx.user), rows, filters: f, authors: authorsList(), total, canPublish: CAN.publishPosts.includes(ctx.user.role), configured: !!gh, note }))
+  }
+
+  function editorPage(res, ctx, row, extra = {}, status = 200) {
+    const images = postImages(row.id)
+    html(res, status, VPo.postEditor({
+      ...ctx,
+      counts: counts(ctx.user),
+      post: row,
+      state: P.statusOf(row),
+      images,
+      offerings: offeringsForPosts(),
+      canPublish: CAN.publishPosts.includes(ctx.user.role),
+      configured: !!gh,
+      ...extra,
+    }), { 'Content-Security-Policy': EDITOR_CSP })
+  }
+
+  async function postNew(req, res, ctx) {
+    checkOrigin(req)
+    const form = await readForm(req, 8 * 1024)
+    checkCsrf(form, ctx.session)
+    const others = db.prepare('SELECT id, slug FROM posts').all()
+    const { post, errors } = P.readPostFields({ ...form, slug: '' }, { others })
+    if (errors.title || errors.category) {
+      return html(res, 400, VPo.newPostPage({ ...ctx, counts: counts(ctx.user), values: form, errors, note: { kind: 'bad', text: 'Not started. Check the fields marked below.' } }))
+    }
+    // A new post's address is made from its title; a number is added if another post has it.
+    let slug = post.slug, n = 2
+    while (others.some((o) => o.slug === slug)) slug = `${post.slug.slice(0, 64)}-${n++}`
+    const t = now()
+    const { lastInsertRowid: id } = db.prepare(`INSERT INTO posts (slug, category, title, author_id, author_name, created_at, updated_at, updated_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(slug, post.category, post.title, ctx.user.id, ctx.user.name || ctx.user.username, t, t, ctx.user.id)
+    audit(db, { user: ctx.user, action: 'post-created', detail: post.title.slice(0, 120), ip: clientIp(req) })
+    redirect(res, `/posts/${id}?n=new`)
+  }
+
+  async function postImageUpload(req, res, ctx, row) {
+    checkOrigin(req)
+    const json = (status, body) => send(res, status, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8' })
+    let parts
+    try {
+      parts = await C.readMultipart(req, P.IMAGE_MAX + 64 * 1024, HttpError)
+    } catch (e) {
+      return json(e.status === 413 ? 413 : 400, { error: e.status === 413 ? 'The picture is larger than 900 KB. Make it smaller and try again.' : "The picture couldn't be read." })
+    }
+    if (!same(parts.fields.csrf, ctx.session.csrf)) return json(403, { error: 'This page expired. Save your text somewhere, reload the page and try again.' })
+    if (!canEditPost(ctx.user, row)) return json(403, { error: "You can't change this post." })
+    const file = parts.files.image
+    const kind = file && C.photoType(file.data)
+    if (!kind) return json(400, { error: 'Use a WebP, JPEG or PNG picture.' })
+    if (file.data.length > P.IMAGE_MAX) return json(413, { error: 'The picture is larger than 900 KB. Make it smaller and try again.' })
+    if (db.prepare('SELECT COUNT(*) n FROM post_images WHERE post_id = ?').get(row.id).n >= 40) return json(400, { error: 'This post has 40 pictures already.' })
+    const size = P.imageSize(file.data)
+    const name = `${(row.slug || 'post').slice(0, 40).replace(/-+$/, '')}-${randomBytes(3).toString('hex')}.${kind.ext}`
+    db.prepare('INSERT INTO post_images (name, post_id, type, data, width, height, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(name, row.id, kind.type, file.data, size?.[0] ?? null, size?.[1] ?? null, now(), ctx.user.id)
+    json(200, { name, url: `/posts/image/${name}`, width: size?.[0] ?? null, height: size?.[1] ?? null })
+  }
+
+  // Copies the post as it is now into content/posts.json on GitHub, with any pictures not there yet.
+  async function publishPost(row, user) {
+    const images = db.prepare('SELECT name, data, width, height, in_repo FROM post_images WHERE post_id = ?').all(row.id)
+    const sizes = Object.fromEntries(images.filter((i) => i.width && i.height).map((i) => [i.name, [i.width, i.height]]))
+    const before = row.live ? JSON.parse(row.live) : null
+    const today = todayNepal()
+    const shape = P.liveShape(row, { author: row.author_name, sizes, published: before?.published || today, updated: today })
+    const used = new Set([...P.imagesOf(shape.body), ...(shape.cover ? [shape.cover] : [])])
+    const fresh = images.filter((i) => used.has(i.name) && !i.in_repo)
+    const done = await gh.updateJson({
+      path: P.POSTS_PATH,
+      update: (cur) => P.withPost(cur, row.id, shape),
+      files: fresh.map((i) => ({ path: `${P.POST_IMAGE_DIR}/${i.name}`, data: i.data })),
+      message: `${before ? 'Post updated' : 'New post'}: ${shape.title}\n\nPublished from admin.ioxet.com by ${user.username}.`,
+    })
+    for (const i of fresh) db.prepare('UPDATE post_images SET in_repo = 1 WHERE name = ?').run(i.name)
+    db.prepare("UPDATE posts SET live = ?, published_at = COALESCE(published_at, ?), status = 'draft' WHERE id = ?").run(JSON.stringify(shape), now(), row.id)
+    db.prepare('INSERT INTO content_publishes (at, user_id, username, commit_sha, summary) VALUES (?, ?, ?, ?, ?)').run(now(), user.id, user.username, done.commit, `Post: ${shape.title}`.slice(0, 300))
+    return done
+  }
+
+  async function postSave(req, res, ctx, row) {
+    checkOrigin(req)
+    const { fields, files } = await C.readMultipart(req, P.IMAGE_MAX + 1024 * 1024, HttpError)
+    checkCsrf(fields, ctx.session)
+    if (!canEditPost(ctx.user, row)) throw new HttpError(403, "You can't change this post.")
+    const action = ['save', 'review', 'publish'].includes(fields.action) ? fields.action : 'save'
+    if (action === 'publish' && !CAN.publishPosts.includes(ctx.user.role)) throw new HttpError(403, 'Only admins and editors publish posts.')
+    const others = db.prepare('SELECT id, slug FROM posts WHERE id != ?').all(row.id)
+    const offerings = offeringsForPosts()
+    const { post, errors } = P.readPostFields(fields, { others, offerings })
+    const names = new Set(db.prepare('SELECT name FROM post_images WHERE post_id = ?').all(row.id).map((r) => r.name))
+    const { doc, notes, errors: docErrors } = P.readDoc(fields.body, names)
+    if (docErrors.length) errors.body = docErrors.join(' ')
+    const authorName = String(fields.author_name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || row.author_name
+    let cover = fields.no_cover === '1' ? null : row.cover
+    const file = files.cover
+    let kind = null
+    if (file) {
+      kind = C.photoType(file.data)
+      if (!kind) errors.cover = 'Use a WebP, JPEG or PNG picture.'
+      else if (file.data.length > P.IMAGE_MAX) errors.cover = 'The picture is larger than 900 KB. Make it smaller and try again.'
+    }
+    const next = { ...row, ...post, author_name: authorName, body: JSON.stringify(doc), cover }
+    if (action === 'publish' && !doc.length) errors.body = 'Write the text before publishing.'
+    if (Object.keys(errors).length) {
+      return editorPage(res, ctx, next, { errors, note: { kind: 'bad', text: 'Not saved. Check the fields marked below.' } }, 400)
+    }
+    if (file) {
+      const size = P.imageSize(file.data)
+      cover = `${post.slug.slice(0, 40).replace(/-+$/, '')}-cover-${randomBytes(3).toString('hex')}.${kind.ext}`
+      db.prepare('INSERT INTO post_images (name, post_id, type, data, width, height, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(cover, row.id, kind.type, file.data, size?.[0] ?? null, size?.[1] ?? null, now(), ctx.user.id)
+      next.cover = cover
+    }
+    const status = action === 'review' ? 'review' : row.status
+    db.prepare(`UPDATE posts SET slug = ?, category = ?, title = ?, summary = ?, body = ?, cover = ?, cover_alt = ?, related = ?, seo_title = ?, seo_description = ?,
+      author_name = ?, status = ?, updated_at = ?, updated_by = ? WHERE id = ?`)
+      .run(next.slug, next.category, next.title, next.summary, next.body, next.cover, next.cover_alt, next.related, next.seo_title, next.seo_description,
+        next.author_name, status, now(), ctx.user.id, row.id)
+    audit(db, { user: ctx.user, action: action === 'review' ? 'post-review' : 'post-saved', detail: next.title.slice(0, 120), ip: clientIp(req) })
+    const leftOut = notes.length ? ` ${notes.join(' ')}` : ''
+    if (action !== 'publish') {
+      const text = action === 'review' ? 'Saved and marked ready for review. An admin or editor can publish it.' : 'Draft saved.'
+      return editorPage(res, ctx, postRow(row.id), { note: { kind: notes.length ? 'warn' : 'ok', text: text + leftOut } })
+    }
+    if (!gh) return editorPage(res, ctx, postRow(row.id), { note: { kind: 'bad', text: 'Draft saved, but not published: the admin has no GitHub key yet.' } })
+    try {
+      await publishPost(postRow(row.id), ctx.user)
+    } catch (e) {
+      log.error(`Publishing post ${row.id} failed: ${e.message}`)
+      return editorPage(res, ctx, postRow(row.id), { note: ghNote(e) }, 502)
+    }
+    audit(db, { user: ctx.user, action: 'post-published', detail: next.title.slice(0, 120), ip: clientIp(req) })
+    editorPage(res, ctx, postRow(row.id), { note: { kind: 'ok', text: `Saved and published. ioxet.com updates in about 2 minutes.${leftOut}` } })
+  }
+
+  async function postUnpublish(req, res, ctx, row) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    if (!row.live) return editorPage(res, ctx, row, { note: { kind: 'ok', text: 'This post is not on the site.' } })
+    if (!gh) return editorPage(res, ctx, row, { note: { kind: 'bad', text: 'Not changed: the admin has no GitHub key yet.' } })
+    let done
+    try {
+      done = await gh.updateJson({
+        path: P.POSTS_PATH,
+        update: (cur) => P.withPost(cur, row.id, null),
+        message: `Post taken off the site: ${row.title}\n\nFrom admin.ioxet.com by ${ctx.user.username}.`,
+      })
+    } catch (e) {
+      log.error(`Unpublishing post ${row.id} failed: ${e.message}`)
+      return editorPage(res, ctx, row, { note: ghNote(e) }, 502)
+    }
+    db.prepare('UPDATE posts SET live = NULL, published_at = NULL WHERE id = ?').run(row.id)
+    db.prepare('INSERT INTO content_publishes (at, user_id, username, commit_sha, summary) VALUES (?, ?, ?, ?, ?)').run(now(), ctx.user.id, ctx.user.username, done.commit, `Post taken off: ${row.title}`.slice(0, 300))
+    audit(db, { user: ctx.user, action: 'post-unpublished', detail: row.title.slice(0, 120), ip: clientIp(req) })
+    editorPage(res, ctx, postRow(row.id), { note: { kind: 'ok', text: 'Taken off the site. ioxet.com updates in about 2 minutes. The draft is kept here.' } })
+  }
+
+  async function postDelete(req, res, ctx, row) {
+    checkOrigin(req)
+    const form = await readForm(req)
+    checkCsrf(form, ctx.session)
+    if (row.live) return editorPage(res, ctx, row, { note: { kind: 'bad', text: 'This post is on the site. Take it off the site first, then delete it.' } }, 400)
+    if (form.confirm !== 'yes') return editorPage(res, ctx, row, { note: { kind: 'bad', text: 'Not deleted. Tick the box to confirm.' } }, 400)
+    db.prepare('DELETE FROM posts WHERE id = ?').run(row.id)
+    audit(db, { user: ctx.user, action: 'post-deleted', detail: row.title.slice(0, 120), ip: clientIp(req) })
+    postsList(res, ctx, null, { kind: 'ok', text: `Deleted "${row.title}".` })
+  }
+
+  async function postRoutes(req, res, ctx, path, method, url, allow) {
+    allow('posts')
+    if (path === '/posts') {
+      if (method !== 'GET') throw new HttpError(405, 'Method not allowed')
+      return postsList(res, ctx, url)
+    }
+    if (path === '/posts/new') {
+      if (method === 'POST') return postNew(req, res, ctx)
+      return html(res, 200, VPo.newPostPage({ ...ctx, counts: counts(ctx.user), values: { category: P.CATEGORY_KEYS.includes(url.searchParams.get('category')) ? url.searchParams.get('category') : '' } }))
+    }
+    let m = path.match(/^\/posts\/image\/([a-z0-9-]+\.(?:webp|jpg|png))$/)
+    if (m && method === 'GET') {
+      const p = db.prepare('SELECT type, data FROM post_images WHERE name = ?').get(m[1])
+      if (!p) return html(res, 404, V.notFoundPage())
+      return send(res, 200, Buffer.from(p.data), { 'Content-Type': p.type, 'Cache-Control': 'private, max-age=3600' })
+    }
+    m = path.match(/^\/posts\/(\d{1,9})(?:\/(images|unpublish|delete))?$/)
+    if (!m) return html(res, 404, V.notFoundPage())
+    const row = postRow(Number(m[1]))
+    if (!row) return html(res, 404, V.notFoundPage())
+    if (!m[2]) {
+      if (method === 'POST') return postSave(req, res, ctx, row)
+      const fresh = url.searchParams.get('n') === 'new'
+      return editorPage(res, ctx, row, {
+        readOnly: !canEditPost(ctx.user, row),
+        note: fresh ? { kind: 'ok', text: 'Started. Write the text below and save it as often as you like.' } : null,
+      })
+    }
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed')
+    if (m[2] === 'images') return postImageUpload(req, res, ctx, row)
+    if (m[2] === 'unpublish') {
+      allow('publishPosts')
+      return postUnpublish(req, res, ctx, row)
+    }
+    if (!canEditPost(ctx.user, row)) throw new HttpError(403, "You can't change this post.")
+    return postDelete(req, res, ctx, row)
+  }
+
   async function staticFile(res, name) {
-    if (!/^(?:fonts\/)?[a-z0-9.-]+\.(css|svg|woff2)$/.test(name)) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' })
+    if (!/^(?:fonts\/)?[a-z0-9.-]+\.(css|svg|woff2|js)$/.test(name)) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' })
     try {
       const body = await readFile(join(STATIC_DIR, name))
       const ext = name.slice(name.lastIndexOf('.'))
@@ -1253,6 +1504,7 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
       }
 
       if (path === '/content' || path.startsWith('/content/')) return await contentRoutes(req, res, ctx, path, method, allow)
+      if (path === '/posts' || path.startsWith('/posts/')) return await postRoutes(req, res, ctx, path, method, url, allow)
 
       if (path === '/pages') {
         allow('pages')

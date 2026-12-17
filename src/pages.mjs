@@ -5,7 +5,8 @@ import { contactAside, locationCards } from './contact-parts.mjs'
 import { ICONS } from '../backend/lib/icons.mjs'
 import { teamGroups, stationPlace, linkPlatform } from '../backend/lib/team.mjs'
 import { LEGAL, legalOf, faqsOf, renderBody } from '../backend/lib/otherpages.mjs'
-import { facts as FACTS } from './facts.mjs'
+import { facts as FACTS, posts as POSTS } from './facts.mjs'
+import { resourcePages, postCard } from './posts-pages.mjs'
 import { liveOf, pathOf, splitLine } from '../backend/lib/offerings.mjs'
 
 const ext = (href, label, cls = '') =>
@@ -440,6 +441,16 @@ const offerCta = (o, { L, esc }) => `<section class="cta">
   </div>
 </section>`
 
+// Posts linked to a product or service in the admin, listed on its page.
+function relatedPosts(o, c) {
+  const list = resources.related(o.id).slice(0, 6)
+  if (!list.length) return ''
+  return `<section class="sec"><div class="wrap">
+    <div class="head"><h2>Read more about ${c.esc(o.name)}</h2></div>
+    <div class="grid3 posts">${list.map((p) => postCard(p, c)).join('\n')}</div>
+  </div></section>`
+}
+
 function offeringPage(o) {
   const x = EXTRAS[o.id] || {}
   const product = o.kind === 'product'
@@ -500,6 +511,7 @@ ${features}
 ${x.after ? x.after() : ''}
 ${benefits}
 ${details}
+${relatedPosts(o, c)}
 ${x.cta ? x.cta(c) : offerCta(o, c)}`
     },
   }
@@ -507,6 +519,9 @@ ${x.cta ? x.cta(c) : offerCta(o, c)}`
 
 const liveProducts = liveOf(FACTS, 'product')
 const liveServices = liveOf(FACTS, 'service')
+
+// Resources: posts published in admin.ioxet.com > Posts (src/posts-pages.mjs).
+const resources = resourcePages(POSTS, FACTS, [...liveProducts, ...liveServices].map((o) => ({ id: o.id, name: o.name, path: pathOf(o) })))
 
 // The Products and Services pages: a card for each live entry.
 const offerList = (kind, list) => ({
@@ -535,6 +550,7 @@ const offerList = (kind, list) => ({
 export const menus = {
   products: liveProducts.map((o) => [pathOf(o), o.name]),
   services: liveServices.map((o) => [pathOf(o), o.name]),
+  resources: resources.menu,
 }
 
 // ---------- Other pages (admin.ioxet.com > Site content > Other pages) ----------
@@ -574,6 +590,7 @@ const privacy = legalPage('privacy')
 
 // FAQs: question and answer pairs, opened one at a time with no script.
 const faqList = faqsOf(FACTS)
+const faqPosts = resources.byCategory('faqs')
 const faq = {
   path: 'faq/',
   group: 'Help and legal',
@@ -589,11 +606,13 @@ const faq = {
 </section>
 <section class="sec"><div class="wrap"><div class="faq">
 ${faqList.map((f) => `<details class="faq-item"><summary>${esc(f.q)}</summary><div class="prose">${renderBody(f.a, textLink(L))}</div></details>`).join('\n')}
-</div></div></section>`,
+</div>${faqPosts.length ? `
+<div class="faq-more"><h2>Longer answers</h2><ul>${faqPosts.map((p) => `<li><a href="${L(`resources/faqs/${p.slug}/`)}">${esc(p.title)}</a></li>`).join('')}</ul></div>` : ''}
+</div></section>`,
 }
 
 // Sitemap: every listed page by group, made at build time, so it never needs editing.
-const SITEMAP_GROUPS = ['Products', 'Services', 'Company', 'Help and legal']
+const SITEMAP_GROUPS = ['Products', 'Services', 'Resources', 'Company', 'Help and legal']
 const sitemap = {
   path: 'sitemap/',
   group: 'Help and legal',
@@ -618,8 +637,8 @@ ${SITEMAP_GROUPS.map((g) => {
 export const footerLegal = [
   ['terms/', terms.label],
   ['privacy/', privacy.label],
-  ...(faqList.length ? [['faq/', 'FAQs']] : []),
+  ...(faqList.length || faqPosts.length ? [['faq/', 'FAQs']] : []),
   ['sitemap/', 'Sitemap'],
 ]
 
-export const pages = [home, offerList('product', liveProducts), ...liveProducts.map(offeringPage), roi, offerList('service', liveServices), ...liveServices.map(offeringPage), about, contact, ...(faqList.length ? [faq] : []), terms, privacy, sitemap, contactThanks, contactProblem, contactBusy, notFound]
+export const pages = [home, offerList('product', liveProducts), ...liveProducts.map(offeringPage), roi, offerList('service', liveServices), ...liveServices.map(offeringPage), ...resources.pages, about, contact, ...(faqList.length || faqPosts.length ? [faq] : []), terms, privacy, sitemap, contactThanks, contactProblem, contactBusy, notFound]

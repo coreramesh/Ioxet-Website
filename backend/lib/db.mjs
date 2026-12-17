@@ -131,6 +131,43 @@ const MIGRATIONS = [
      commit_sha TEXT NOT NULL,
      summary TEXT NOT NULL DEFAULT ''
    );`,
+
+  // 4: posts (posts.mjs). The draft of each post, the version that is live (null until it is
+  // published), and the pictures uploaded to it.
+  `CREATE TABLE posts (
+     id INTEGER PRIMARY KEY,
+     slug TEXT NOT NULL UNIQUE,
+     category TEXT NOT NULL,
+     title TEXT NOT NULL,
+     summary TEXT NOT NULL DEFAULT '',
+     body TEXT NOT NULL DEFAULT '[]',
+     cover TEXT,
+     cover_alt TEXT NOT NULL DEFAULT '',
+     related TEXT NOT NULL DEFAULT '',
+     seo_title TEXT NOT NULL DEFAULT '',
+     seo_description TEXT NOT NULL DEFAULT '',
+     author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+     author_name TEXT NOT NULL DEFAULT '',
+     status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review')),
+     live TEXT,
+     published_at INTEGER,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+   );
+   CREATE INDEX posts_updated ON posts(updated_at);
+   CREATE TABLE post_images (
+     name TEXT PRIMARY KEY,
+     post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+     type TEXT NOT NULL,
+     data BLOB NOT NULL,
+     width INTEGER,
+     height INTEGER,
+     in_repo INTEGER NOT NULL DEFAULT 0,
+     created_at INTEGER NOT NULL,
+     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+   );
+   CREATE INDEX post_images_post ON post_images(post_id);`,
 ]
 
 export function openDb(file) {

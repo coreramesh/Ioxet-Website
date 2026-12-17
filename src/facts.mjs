@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { normalize, mainLocation, contactsOf, placeOf } from '../backend/lib/company.mjs'
 import { aboutOf } from '../backend/lib/about.mjs'
 import { productFacts } from '../backend/lib/offerings.mjs'
+import { postsOf } from '../backend/lib/posts.mjs'
 
 // The admin and this build read company and contact details the same way (backend/lib/company.mjs),
 // including content written before locations, contacts and social links existed.
@@ -17,6 +18,14 @@ import { productFacts } from '../backend/lib/offerings.mjs'
 const file = process.env.SITE_CONTENT || new URL('../content/site.json', import.meta.url)
 const content = normalize(JSON.parse(readFileSync(file, 'utf8')))
 const main = mainLocation(content)
+// Live posts (admin.ioxet.com > Posts), newest first. POSTS_CONTENT points at a sample file.
+let postsFile = null
+try {
+  postsFile = JSON.parse(readFileSync(process.env.POSTS_CONTENT || new URL('../content/posts.json', import.meta.url), 'utf8'))
+} catch (e) {
+  if (e.code !== 'ENOENT') throw e
+}
+export const posts = postsOf(postsFile)
 const generalEmail = (contactsOf(content, { group: 'general', type: 'email' })[0] || contactsOf(content, { type: 'email' })[0] || {}).value
 
 export const facts = {
