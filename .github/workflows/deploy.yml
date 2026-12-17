@@ -152,6 +152,9 @@ jobs:
           rsync -rlvz --delete --omit-dir-times -e "$SSH_CMD" dist/ "$SSH_USER@$SSH_HOST:$TARGET/"
 
       - name: Upload admin backend
+        # Only a push to main updates the live admin. A manual run builds a site preview
+        # (for example /new-preview/) and must never put unpublished admin code on the server.
+        if: github.event_name == 'push'
         run: |
           # Only once the admin is set up on the server (BACKEND.md): the deploy user owns
           # /opt/ioxet-admin/app. Until then this step is skipped and the site deploys as before.
