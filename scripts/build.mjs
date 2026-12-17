@@ -81,8 +81,10 @@ function layout(page, css, js) {
   const L = linker(page)
   const A = (f) => asset(page, f)
   const cur = (to) => (page.path === to ? ' aria-current="page"' : '')
+  // Products opens a mega menu: logo (or name) and one line for each product, then All products.
+  const mega = (to, label, sub) => `<div class="dd dd-mega${sub.some(([s]) => s === page.path) ? ' on' : ''}"><a href="${L(to)}"${cur(to)}>${esc(label)}</a><div class="dd-menu">${menus.productsMega.map((p) => `<a class="mega-item" href="${L(p.to)}"${cur(p.to)}>${p.logo ? `<img class="mega-logo" src="${A(p.logo.src)}" alt="${esc(p.name)}" width="${Math.round(28 * p.logo.ratio)}" height="28">` : `<span class="mega-name">${esc(p.name)}</span>`}<span class="mega-line">${esc(p.line)}</span></a>`).join('')}<a class="mega-all" href="${L(to)}">All products</a></div></div>`
   const navLinks = nav
-    .map(([to, label, sub]) => !sub ? `<a href="${L(to)}"${cur(to)}>${label}</a>`
+    .map(([to, label, sub]) => label === 'Products' && sub?.length ? mega(to, label, sub) : !sub ? `<a href="${L(to)}"${cur(to)}>${label}</a>`
       : `<div class="dd${sub.some(([s]) => s === page.path) || (label === 'Resources' && (page.path.startsWith('resources/') || page.path === 'faq/')) ? ' on' : ''}"><a href="${L(to)}"${cur(to)}>${esc(label)}</a><div class="dd-menu">${sub.map(([s, l]) => `<a href="${L(s)}"${cur(s)}>${esc(l)}</a>`).join('')}</div></div>`)
     .join('')
   const mobLinks = nav

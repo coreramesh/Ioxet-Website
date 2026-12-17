@@ -1,6 +1,7 @@
 // Page content for www.ioxet.com. Facts come from src/facts.mjs; wording marked draft()
 // is IOXET's own earlier product copy, rewritten, and still needs a final read by the team.
 
+import { existsSync, readFileSync } from 'node:fs'
 import { contactAside, locationCards } from './contact-parts.mjs'
 import { ICONS } from '../backend/lib/icons.mjs'
 import { teamGroups, stationPlace, linkPlatform } from '../backend/lib/team.mjs'
@@ -458,13 +459,13 @@ const oneErpHow = () => `<section class="sec">
 </section>`
 // The Amigaa page follows the amigaa.com home page (read 17 Dec 2026): its headline, its three
 // figures, how it works and its section on leads.
-const amigaaStats = () => `<figure class="mock stats-card" aria-label="Amigaa at a glance, as amigaa.com puts it">
-  <dl class="stats">
+const amigaaStats = () => `<figure class="mock glance-card" aria-label="Amigaa at a glance, as amigaa.com puts it">
+  <dl class="glance">
     <div><dt>Platforms supported</dt><dd>4</dd></div>
     <div><dt>Lines of code needed</dt><dd>0</dd></div>
     <div><dt>Chatbot availability</dt><dd>24/7</dd></div>
   </dl>
-  <ul class="stat-chips">${['Website', 'Messenger', 'WhatsApp', 'Instagram'].map((p) => `<li>${p}</li>`).join('')}</ul>
+  <ul class="glance-chips">${['Website', 'Messenger', 'WhatsApp', 'Instagram'].map((p) => `<li>${p}</li>`).join('')}</ul>
 </figure>`
 const amigaaLeads = [
   ['target', 'Knows what visitors want', 'The chatbot recognises user intent in every conversation, so it can tell a casual question from a genuine buying signal.'],
@@ -627,6 +628,14 @@ const offerList = (kind, list) => ({
 </div></section>`,
 })
 
+// A product's logo for the menu: src/img/<address>.svg, with its width worked out from its viewBox.
+function productLogo(slug) {
+  const file = new URL(`./img/${slug}.svg`, import.meta.url)
+  if (!existsSync(file)) return null
+  const vb = readFileSync(file, 'utf8').match(/viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/)
+  return { src: `img/${slug}.svg`, ratio: vb ? Number(vb[1]) / Number(vb[2]) : 3 }
+}
+
 // The header's Products, Services and Resources menus and the footer's Products column.
 // Resources appears once there are FAQs or posts: FAQs first, then each post category, which
 // opens the list of its posts. FAQ posts are shown on the FAQs page, so they get no second item.
@@ -636,6 +645,8 @@ export const menus = {
   services: liveServices.map((o) => [pathOf(o), o.name]),
   resources: [...(hasFaq ? [['faq/', 'FAQs']] : []), ...resources.menu.filter(([to]) => !(hasFaq && to === 'resources/faqs/'))],
   resourcesHome: POSTS.length ? 'resources/' : 'faq/',
+  // The Products mega menu: each live product with its logo (src/img/<address>.svg, if there is one) and one line.
+  productsMega: liveProducts.map((o) => ({ to: pathOf(o), name: o.name, line: o.oneLiner, logo: productLogo(o.slug) })),
 }
 
 // ---------- Other pages (admin.ioxet.com > Site content > Other pages) ----------
