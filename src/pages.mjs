@@ -667,7 +667,7 @@ function offeringPage(o) {
     </div>`
       const who = o.audience ? `<p class="kicker">Who it's for</p><p>${esc(o.audience)}</p>` : ''
       const overview = o.details
-        ? `<section class="sec"><div class="wrap split-in"><div><h2>About ${esc(o.name)}</h2>${who}</div><div class="prose">${renderBody(o.details, textLink(L))}</div></div></section>`
+        ? `<section class="sec"><div class="wrap split-in${product ? '' : ' split-top'}"><div><h2>About ${esc(o.name)}</h2>${who}</div><div class="prose">${renderBody(o.details, textLink(L))}</div></div></section>`
         : o.audience ? `<section class="sec"><div class="wrap"><div class="head"><h2>Who it's for</h2><p>${esc(o.audience)}</p></div></div></section>` : ''
       const features = o.features?.length ? `<section class="sec sec-tint"><div class="wrap">
     <div class="head"><h2>${product ? 'What it does' : 'What you get'}</h2></div>
