@@ -473,7 +473,7 @@ function offeringPage(o) {
     <div class="head"><h2>${product ? 'What it does' : 'What you get'}</h2></div>
     <div class="grid-caps">${o.features.map((l, i) => {
         const [h, t] = splitLine(l)
-        return `<article class="card"><span class="n">${String(i + 1).padStart(2, '0')}</span>${h ? `<h3>${esc(h)}</h3>` : ''}<p>${esc(t)}</p></article>`
+        return `<article class="card"><span class="num">${String(i + 1).padStart(2, '0')}</span>${h ? `<h3>${esc(h)}</h3>` : ''}<p>${esc(t)}</p></article>`
       }).join('')}</div>
   </div></section>` : ''
       const benefits = o.benefits?.length ? `<section class="sec"><div class="wrap">

@@ -170,6 +170,7 @@ mark.ph { background: var(--amber-l); color: #5c3500; border: 1.5px dashed #d49a
 .steps p { color: var(--muted); margin: 0; }
 .n { display: block; font: 500 13px/1 var(--mono); letter-spacing: .06em; color: var(--accent-d); margin-bottom: 28px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .n::before { content: 'Step 0'; }
+.num { display: block; font: 500 13px/1 var(--mono); letter-spacing: .06em; color: var(--accent-d); margin-bottom: 20px; }
 
 .band { padding: 88px 0; background: var(--bg); }
 .case .tag { display: inline-block; font: 500 11.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-d); background: var(--accent-l); border-radius: 99px; padding: 4px 10px; margin-bottom: 14px; }
