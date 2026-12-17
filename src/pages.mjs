@@ -92,6 +92,8 @@ const oneErpSteps = [
 
 // The OneERP logo, as on oneerpx.com (src/img/oneerp.svg).
 const oneErpLogo = (A, h = 44) => `<img class="prod-logo" src="${A('img/oneerp.svg')}" alt="OneERP" width="${Math.round(h * 314 / 118)}" height="${h}">`
+// The MeroERP logo, as on meroerp.online (src/img/meroerp.svg), trimmed to the artwork.
+const meroErpLogo = (A, h = 64) => `<img class="prod-logo" src="${A('img/meroerp.svg')}" alt="MeroERP" width="${Math.round(h * 455 / 117)}" height="${h}">`
 
 function mock() {
   return `<figure class="mock" aria-label="Illustration of an Amigaa chatbot answering a customer">
@@ -495,6 +497,7 @@ const amigaaCta = ({ L }) => `<section class="cta">
 const EXTRAS = {
   amigaa: { hero: amigaaStats, after: amigaaAfter, cta: amigaaCta, tagline: 'Turn it into chat, not a banner', logo: (A) => amigaaLogo(A, 56) },
   oneerp: { after: oneErpHow, logo: (A) => oneErpLogo(A, 64) },
+  meroerp: { logo: (A) => meroErpLogo(A, 64) },
 }
 
 // The buttons on every product and service page, from its entry in the admin: Register
@@ -539,7 +542,7 @@ function relatedPosts(o, c) {
 }
 
 function offeringPage(o) {
-  const x = EXTRAS[o.id] || {}
+  const x = EXTRAS[o.id] || EXTRAS[o.slug] || {}
   const product = o.kind === 'product'
   return {
     path: pathOf(o),
