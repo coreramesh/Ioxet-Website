@@ -456,9 +456,67 @@ const oneErpHow = () => `<section class="sec">
     <ol class="steps">${oneErpSteps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
   </div>
 </section>`
+// The Amigaa page follows the amigaa.com home page (read 17 Dec 2026): its headline, its three
+// figures, how it works and its section on leads.
+const amigaaStats = () => `<figure class="mock stats-card" aria-label="Amigaa at a glance, as amigaa.com puts it">
+  <dl class="stats">
+    <div><dt>Platforms supported</dt><dd>4</dd></div>
+    <div><dt>Lines of code needed</dt><dd>0</dd></div>
+    <div><dt>Chatbot availability</dt><dd>24/7</dd></div>
+  </dl>
+  <ul class="stat-chips">${['Website', 'Messenger', 'WhatsApp', 'Instagram'].map((p) => `<li>${p}</li>`).join('')}</ul>
+</figure>`
+const amigaaLeads = [
+  ['target', 'Knows what visitors want', 'The chatbot recognises user intent in every conversation, so it can tell a casual question from a genuine buying signal.'],
+  ['globe', 'Leads from web and social', 'Capture inbound leads from your website and from your connected Messenger, WhatsApp and Instagram accounts.'],
+  ['bolt', 'Straight to your inbox', 'Every new lead is emailed to you, so your team can follow up while the interest is still fresh.'],
+  ['chart', 'Every lead in one place', "Review the details of every lead from every channel in one dashboard, and set your chatbot's icon and theme from the same place."],
+]
+const amigaaAfter = () => `<section class="sec">
+  <div class="wrap">
+    <div class="head"><h2>How it works</h2><p>Whether you're a small shop or a growing company, you can build a chatbot, brand it and put it in front of customers on every channel, without writing a line of code.</p></div>
+    <ol class="steps">${steps.map(([h, p], i) => `<li><span class="n">${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+  </div>
+</section>
+<section class="sec sec-tint">
+  <div class="wrap">
+    <div class="head"><h2>Conversations aren't enough. You need leads.</h2><p>Your chatbot doesn't just answer questions. It understands what visitors want, captures their details and sends every lead to your inbox and dashboard, so your team can follow up while the interest is still warm.</p></div>
+    <div class="grid-caps">${cards(amigaaLeads)}</div>
+  </div>
+</section>`
+const amigaaCta = ({ L }) => `<section class="cta">
+  <div class="wrap cta-in">
+    <h2>Ready to chat smarter?</h2>
+    <p>Build an AI chatbot that answers your customers and captures leads on every channel. No code required.</p>
+    <a class="btn btn-light" href="${L('contact/#demo')}">Book a demo</a>
+  </div>
+</section>`
 const EXTRAS = {
-  amigaa: { hero: mock, after: howItWorks, cta, logo: (A) => amigaaLogo(A, 64) },
+  amigaa: { hero: amigaaStats, after: amigaaAfter, cta: amigaaCta, tagline: 'Turn it into chat, not a banner', logo: (A) => amigaaLogo(A, 56) },
   oneerp: { after: oneErpHow, logo: (A) => oneErpLogo(A, 64) },
+}
+
+// The buttons on every product and service page, from its entry in the admin: Register
+// (registration link), Customer sign-in (sign-in link) and Visit <site> (external website),
+// with Book a demo or Get in touch. Register leads when there is one.
+export function offerButtons(o, { L, esc }) {
+  const product = o.kind === 'product'
+  return [
+    o.signupUrl ? ext(esc(o.signupUrl), 'Register', 'btn') : '',
+    `<a class="btn${o.signupUrl ? ' btn-ghost' : ''}" href="${L('contact/#demo')}">${product ? 'Book a demo' : 'Get in touch'}</a>`,
+    o.signinUrl ? ext(esc(o.signinUrl), 'Customer sign-in', 'btn btn-ghost') : '',
+    o.externalUrl ? ext(esc(o.externalUrl), `Visit ${esc(hostOf(o.externalUrl))}`, 'btn btn-ghost') : '',
+  ].join('')
+}
+
+// The same links, small, under a product on the Products page.
+const offerLinks = (o, { esc }) => {
+  const l = [
+    o.externalUrl ? ext(esc(o.externalUrl), 'Website') : '',
+    o.signupUrl ? ext(esc(o.signupUrl), 'Register') : '',
+    o.signinUrl ? ext(esc(o.signinUrl), 'Customer sign-in') : '',
+  ].filter(Boolean)
+  return l.length ? `<p class="offer-links">${l.join('')}</p>` : ''
 }
 
 const offerCta = (o, { L, esc }) => `<section class="cta">
@@ -491,18 +549,14 @@ function offeringPage(o) {
     description: o.seoDescription || o.oneLiner,
     body: (c) => {
       const { L, esc } = c
-      const buttons = [
-        `<a class="btn" href="${L('contact/#demo')}">${product ? 'Book a demo' : 'Get in touch'}</a>`,
-        o.signupUrl ? ext(esc(o.signupUrl), 'Get started', 'btn btn-ghost') : '',
-        o.externalUrl ? ext(esc(o.externalUrl), `Visit ${esc(hostOf(o.externalUrl))}`, 'btn btn-ghost') : '',
-      ].join('')
+      const buttons = offerButtons(o, c)
       const copy = `<div class="hero-copy${x.hero ? '' : ' narrow'}">
-      ${x.logo ? `<h1 class="prod-mark">${x.logo(c.A)}</h1>` : `<p class="kicker">${product ? 'Product' : 'Service'}</p>
+      ${x.tagline ? `<p class="prod-mark">${x.logo(c.A)}<span>by IOXET Labs</span></p>
+      <h1>${esc(x.tagline)}</h1>` : x.logo ? `<h1 class="prod-mark">${x.logo(c.A)}</h1>` : `<p class="kicker">${product ? 'Product' : 'Service'}</p>
       <h1>${esc(o.name)}</h1>`}
       <p class="lead">${esc(o.oneLiner)}</p>
       <div class="actions">${buttons}</div>
       ${o.trial ? `<p class="fine">${esc(o.trial)}</p>` : ''}
-      ${o.signinUrl ? `<p class="fine">Already a customer? ${ext(esc(o.signinUrl), 'Sign in')}</p>` : ''}
     </div>`
       const who = o.audience ? `<p class="kicker">Who it's for</p><p>${esc(o.audience)}</p>` : ''
       const overview = o.details
@@ -560,24 +614,28 @@ const offerList = (kind, list) => ({
   title: kind === 'product' ? 'Products | IOXET Labs' : 'Services | IOXET Labs',
   description: kind === 'product'
     ? `Software made by IOXET Labs: ${list.map((o) => o.name).join(', ')}.`
-    : 'Services from IOXET Labs: help setting up and using our products.',
+    : `Services from IOXET Labs: ${list.map((o) => o.name).join(', ')}.`,
   body: ({ L, esc }) => `<section class="hero hero-sm">
   <div class="wrap"><div class="hero-copy narrow">
-    <h1>${kind === 'product' ? 'Our products' : 'Our services'}</h1>
-    <p class="lead">${kind === 'product' ? 'Software we build and run at IOXET Labs.' : 'Help from our team, so our products work well for you.'}</p>
+    <h1>${kind === 'product' ? 'Our products' : 'AI consulting and software development'}</h1>
+    <p class="lead">${kind === 'product' ? 'Software we build and run at IOXET Labs.' : 'Strategic consulting on your AI roadmap and its implementation, and development services that help your business reach its full potential.'}</p>
   </div></div>
 </section>
 <section class="sec"><div class="wrap">
-  ${list.length ? `<div class="grid3 offers">${list.map((o) => `<article class="card offer"><h2><a href="${L(pathOf(o))}">${esc(o.name)}</a></h2><p>${esc(o.oneLiner)}</p><p class="more"><a href="${L(pathOf(o))}" aria-hidden="true" tabindex="-1">More about ${esc(o.name)}</a></p></article>`).join('')}</div>`
+  ${list.length ? `<div class="grid3 offers">${list.map((o) => `<article class="card offer"><h2><a href="${L(pathOf(o))}">${esc(o.name)}</a></h2><p>${esc(o.oneLiner)}</p>${kind === 'product' ? offerLinks(o, { esc }) : ''}<p class="more"><a href="${L(pathOf(o))}" aria-hidden="true" tabindex="-1">More about ${esc(o.name)}</a></p></article>`).join('')}</div>`
     : `<p class="lead">Nothing is listed here right now. <a href="${L('contact/')}">Ask us</a> what we can do for you.</p>`}
 </div></section>`,
 })
 
-// The header's Products and Services menus and the footer's Products column.
+// The header's Products, Services and Resources menus and the footer's Products column.
+// Resources appears once there are FAQs or posts: FAQs first, then each post category, which
+// opens the list of its posts. FAQ posts are shown on the FAQs page, so they get no second item.
+const hasFaq = faqsOf(FACTS).length > 0 || resources.byCategory('faqs').length > 0
 export const menus = {
   products: liveProducts.map((o) => [pathOf(o), o.name]),
   services: liveServices.map((o) => [pathOf(o), o.name]),
-  resources: resources.menu,
+  resources: [...(hasFaq ? [['faq/', 'FAQs']] : []), ...resources.menu.filter(([to]) => !(hasFaq && to === 'resources/faqs/'))],
+  resourcesHome: POSTS.length ? 'resources/' : 'faq/',
 }
 
 // ---------- Other pages (admin.ioxet.com > Site content > Other pages) ----------
@@ -619,7 +677,7 @@ const faqList = faqsOf(FACTS)
 const faqPosts = resources.byCategory('faqs')
 const faq = {
   path: 'faq/',
-  group: 'Help and legal',
+  group: 'Resources',
   label: 'FAQs',
   title: 'Frequently asked questions | IOXET Labs',
   description: 'Answers to common questions about IOXET Labs, Amigaa and OneERP.',

@@ -72,7 +72,7 @@ const nav = [
   ['products/', 'Products', menus.products],
   ...(menus.services.length ? [['services/', 'Services', menus.services]] : []),
   ...(PREVIEW || hasUseCases ? [['#use-cases', 'Use cases']] : []),
-  ...(menus.resources.length ? [['resources/', 'Resources', menus.resources]] : []),
+  ...(menus.resources.length ? [[menus.resourcesHome, 'Resources', menus.resources]] : []),
   ['#pricing', 'Pricing'],
   ['about/', 'About'],
 ]
@@ -83,7 +83,7 @@ function layout(page, css, js) {
   const cur = (to) => (page.path === to ? ' aria-current="page"' : '')
   const navLinks = nav
     .map(([to, label, sub]) => !sub ? `<a href="${L(to)}"${cur(to)}>${label}</a>`
-      : `<div class="dd${sub.some(([s]) => s === page.path) || (to === 'resources/' && page.path.startsWith(to)) ? ' on' : ''}"><a href="${L(to)}"${cur(to)}>${esc(label)}</a><div class="dd-menu">${sub.map(([s, l]) => `<a href="${L(s)}"${cur(s)}>${esc(l)}</a>`).join('')}</div></div>`)
+      : `<div class="dd${sub.some(([s]) => s === page.path) || (label === 'Resources' && (page.path.startsWith('resources/') || page.path === 'faq/')) ? ' on' : ''}"><a href="${L(to)}"${cur(to)}>${esc(label)}</a><div class="dd-menu">${sub.map(([s, l]) => `<a href="${L(s)}"${cur(s)}>${esc(l)}</a>`).join('')}</div></div>`)
     .join('')
   const mobLinks = nav
     .map(([to, label, sub]) => !sub ? `<a href="${L(to)}"${cur(to)}>${label}</a>`
@@ -143,7 +143,7 @@ ${page.body(ctx)}
       <h2>Company</h2>
       <a href="${L('about/')}">About</a>
       ${menus.services.length ? `<a href="${L('services/')}">Services</a>` : ''}
-      ${menus.resources.length ? `<a href="${L('resources/')}">Resources</a>` : ''}
+      ${menus.resources.length ? `<a href="${L(menus.resourcesHome)}">Resources</a>` : ''}
       <a href="${L('contact/')}">Contact</a>
     </div>
     <div>

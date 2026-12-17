@@ -231,24 +231,18 @@
       "name": "Amigaa",
       "slug": "amigaa",
       "oneLiner": "Build AI chatbots for your business without writing code. Deploy to your website, Messenger, WhatsApp and Instagram, and capture leads automatically.",
-      "details": "Customers expect instant answers, but building a chatbot meant hiring developers, managing servers and wiring up every platform separately. Leads from chats slipped through the cracks.\n\nAmigaa brings it all together: build once, deploy everywhere, and never miss a lead. Its mission is to make AI chatbots accessible to every business, so any team can build, brand and deploy a smart assistant across its website and social channels without writing a single line of code.",
+      "details": null,
       "externalUrl": "https://www.amigaa.com",
       "signupUrl": null,
       "signinUrl": null,
-      "audience": "Businesses, big or small",
+      "audience": null,
       "features": [
         "No-code builder: Create and launch a fully working AI chatbot from your dashboard. No coding, no servers, no deployment headaches.",
-        "Learns from your content: Train it on text you paste, documents you upload (PDF, DOC, DOCX or TXT) or your website, crawled page by page or whole.",
-        "Deploy everywhere: Build your chatbot once and publish it on your website, Facebook Messenger, WhatsApp and Instagram.",
-        "Matches your brand: Set the chatbot's icon and theme to fit your website, so it feels like part of your brand, not a third-party widget.",
-        "Knows what visitors want: It recognises the intent in every conversation, so it can tell a casual question from a genuine buying signal.",
-        "Smart lead capture: Leads from your website, Messenger, WhatsApp and Instagram are emailed to you and listed in your dashboard."
+        "Deploy everywhere: Build your chatbot once and publish it on your website, Facebook Messenger, WhatsApp and Instagram. One chatbot, every channel your customers already use.",
+        "Matches your brand: Customise the chatbot icon and theme to fit your website, so it feels like a natural part of your brand instead of a third-party widget.",
+        "Smart lead capture: It detects what visitors want and captures inbound leads, then emails them to you and lists them in your dashboard."
       ],
-      "benefits": [
-        "Sales: Every chat can become a lead, with the details your sales team needs to follow up.",
-        "Customer support: Common questions answered at any hour, from what you taught it, on the channel the customer chose.",
-        "Owners and small teams: No developers, no servers to manage and no separate setup for each platform."
-      ],
+      "benefits": [],
       "dataStorage": null,
       "trial": "Free 15-day trial with 1,000 messages and 10 voice credits. No card needed.",
       "attributes": [
@@ -262,7 +256,7 @@
         }
       ],
       "seoTitle": "Amigaa: no-code AI chatbots for your business | IOXET Labs",
-      "seoDescription": "Build an AI chatbot without code, train it on your own content, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically."
+      "seoDescription": "Build an AI chatbot without writing code, deploy it to your website, Messenger, WhatsApp and Instagram, and capture leads automatically."
     },
     {
       "id": "oneerp",
@@ -317,31 +311,6 @@
       "seoDescription": "Run your business in one workspace: online store, accounting with Nepal VAT and TDS, HRMS and payroll, manufacturing and inventory. Free 15-day trial."
     },
     {
-      "id": "setup-and-training",
-      "kind": "service",
-      "status": "live",
-      "name": "Setup and training",
-      "slug": "setup-and-training",
-      "oneLiner": "Help getting started with our products. When you choose Amigaa or OneERP, our team can help you get it running well.",
-      "details": null,
-      "externalUrl": null,
-      "signupUrl": null,
-      "signinUrl": null,
-      "audience": "Teams starting out with Amigaa or OneERP.",
-      "features": [
-        "Setup: We configure the product around how your business already works.",
-        "Data migration: We move your existing records in and check they arrived complete.",
-        "Connections: We link the product to the systems you keep using.",
-        "Training: Hands-on sessions so your staff are confident from day one."
-      ],
-      "benefits": [],
-      "dataStorage": null,
-      "trial": null,
-      "attributes": [],
-      "seoTitle": "Setup and training | IOXET Labs",
-      "seoDescription": "IOXET Labs helps teams set up Amigaa and OneERP: setup, data migration, connections to existing systems and staff training."
-    },
-    {
       "id": "453986",
       "kind": "product",
       "status": "live",
@@ -390,36 +359,115 @@
       "seoDescription": "Manage orders, field visits, stock, accounts and sales targets across your distributors, sales agents and retailers in one platform built for Nepal."
     },
     {
-      "id": "d26c3f",
+      "id": "ai-integration",
       "kind": "service",
       "status": "live",
-      "name": "Custom Software Built for Your Business Needs",
-      "slug": "custom-software-built-for-your-business-needs",
-      "oneLiner": "Custom AI Leveraged Software Development",
-      "details": "Innovative AI and software solutions tailored to your unique business challenges, enhance operational efficiency, and drive your digital transformation journey.",
+      "name": "AI Integration",
+      "slug": "ai-integration",
+      "oneLiner": "Enterprise AI use case consulting and AI transformation: an AI roadmap and implementation strategy built around your business goals.",
+      "details": "We help you harness the full potential of AI and machine learning to scale, automate and forecast events, through a comprehensive AI roadmap and an implementation strategy tailored to your business objectives.\n\n## How we work\n\n- Discovery and assessment\n- AI readiness evaluation\n- Strategy development\n- Roadmap creation\n- Implementation support\n- Continuous optimisation",
       "externalUrl": null,
       "signupUrl": null,
       "signinUrl": null,
       "audience": null,
       "features": [
-        "Custom Software Development",
-        "SaaS Product Development",
-        "Mobile App Development",
-        "CI/CD & Automation",
-        "API Development & Integration",
-        "Agile Product Development",
-        "Cross-Platform & Native Mobile Apps",
-        "Data-Driven Decision Systems",
-        "Machine Learning Models",
-        "Natural Language Processing",
-        "Computer Vision & Image Recognition"
+        "Industry expertise and best practices",
+        "Cutting-edge AI and ML technology",
+        "A proven implementation framework",
+        "An ROI-focused approach",
+        "End-to-end support"
       ],
       "benefits": [],
       "dataStorage": null,
       "trial": null,
       "attributes": [],
-      "seoTitle": null,
-      "seoDescription": null
+      "seoTitle": "AI Integration and AI Strategy Consulting | IOXET Labs",
+      "seoDescription": "Enterprise AI use case consulting and AI transformation: readiness evaluation, strategy, roadmap and implementation support from IOXET Labs."
+    },
+    {
+      "id": "d26c3f",
+      "kind": "service",
+      "status": "live",
+      "name": "Custom Software Development",
+      "slug": "custom-software-development",
+      "oneLiner": "Custom software built for your business needs: AI and software solutions tailored to your challenges.",
+      "details": "Innovative AI and software solutions tailored to your unique business challenges, to enhance operational efficiency and drive your digital transformation journey.\n\n## From idea to production\n\n- **Discovery:** understanding your requirements and challenges\n- **Design:** creating user-centred solutions and architecture\n- **Development:** building with modern technologies and best practices\n- **Deployment:** a smooth launch with comprehensive testing\n- **Support:** ongoing maintenance and enhancement\n\n## Technology we use\n\n- Machine learning models\n- Natural language processing\n- Computer vision and image recognition",
+      "externalUrl": null,
+      "signupUrl": null,
+      "signinUrl": null,
+      "audience": null,
+      "features": [
+        "Custom software development",
+        "SaaS product development",
+        "Mobile app development",
+        "CI/CD and automation",
+        "API development and integration",
+        "Agile product development",
+        "Cross-platform and native mobile apps",
+        "Data-driven decision systems"
+      ],
+      "benefits": [
+        "Your solution for your problems",
+        "Reduce operational costs",
+        "Improve accuracy and consistency",
+        "Improve operational visibility"
+      ],
+      "dataStorage": null,
+      "trial": null,
+      "attributes": [],
+      "seoTitle": "Custom Software Development | IOXET Labs",
+      "seoDescription": "Custom AI and software built for your business: SaaS, mobile apps, APIs, automation and data-driven systems, from discovery to support."
+    },
+    {
+      "id": "it-consulting",
+      "kind": "service",
+      "status": "live",
+      "name": "IT Consulting",
+      "slug": "it-consulting",
+      "oneLiner": "Leverage IT as a business success tool, integrated into your operations in line with internationally accepted practice.",
+      "details": "Our expertise helps you turn IT into a tool for business success. We integrate IT into your business operations in line with internationally accepted practice.\n\n## What we assure\n\n- Strategic IT planning and governance\n- Technology infrastructure optimisation\n- A digital transformation roadmap\n- IT risk management and compliance",
+      "externalUrl": null,
+      "signupUrl": null,
+      "signinUrl": null,
+      "audience": null,
+      "features": [
+        "IT strategy and planning",
+        "Technology assessment",
+        "Infrastructure modernisation",
+        "Cloud migration and management",
+        "Cybersecurity consulting"
+      ],
+      "benefits": [],
+      "dataStorage": null,
+      "trial": null,
+      "attributes": [],
+      "seoTitle": "IT Consulting | IOXET Labs",
+      "seoDescription": "IT strategy and planning, technology assessment, infrastructure modernisation, cloud migration and cybersecurity consulting from IOXET Labs."
+    },
+    {
+      "id": "setup-and-training",
+      "kind": "service",
+      "status": "draft",
+      "name": "Setup and training",
+      "slug": "setup-and-training",
+      "oneLiner": "Help getting started with our products. When you choose Amigaa or OneERP, our team can help you get it running well.",
+      "details": null,
+      "externalUrl": null,
+      "signupUrl": null,
+      "signinUrl": null,
+      "audience": "Teams starting out with Amigaa or OneERP.",
+      "features": [
+        "Setup: We configure the product around how your business already works.",
+        "Data migration: We move your existing records in and check they arrived complete.",
+        "Connections: We link the product to the systems you keep using.",
+        "Training: Hands-on sessions so your staff are confident from day one."
+      ],
+      "benefits": [],
+      "dataStorage": null,
+      "trial": null,
+      "attributes": [],
+      "seoTitle": "Setup and training | IOXET Labs",
+      "seoDescription": "IOXET Labs helps teams set up Amigaa and OneERP: setup, data migration, connections to existing systems and staff training."
     }
   ]
 }
