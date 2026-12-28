@@ -18,17 +18,18 @@ The site is static (`npm run build` → `dist/`). On Cloudflare it runs as a Wor
    Non-production branch deploy command `npx wrangler versions upload` (gives each branch a preview address).
 3. Production branch: `main`. Save and deploy.
 4. The site is then on `https://ioxet-website.<your-subdomain>.workers.dev` (marked noindex).
-5. Going live: Worker → Settings → Domains & Routes → Add → Custom domain → `www.ioxet.com`, then again for `ioxet.com`.
-   If Cloudflare says a DNS record already exists for the name, delete that A/CNAME record in DNS first.
+5. Live since Dec 28, 2026: `ioxet.com` is a Custom domain on the Worker (it redirects to www), and
+   `www.ioxet.com/*` is a Route to the Worker (the www custom domain wouldn't add).
 
 ## Contact form email (one-time, Cloudflare dashboard)
 
-1. Compute > Email Service > Email Routing > Destination addresses > Add: `hello@ioxet.com`.
-   Open the email Cloudflare sends to hello@ioxet.com and click Verify.
-   (Adding a destination address doesn't change ioxet.com's MX records. Don't onboard ioxet.com itself
-   to Email Routing: that would take over the mail for hello@ioxet.com.)
-2. Compute > Email Service > Email Sending > Onboard Domain: choose the subdomain `notify.ioxet.com`.
-   This only adds records under `cf-bounce.notify.ioxet.com` and `_dmarc.notify.ioxet.com`; ioxet.com's own mail records stay as they are.
+Mail for ioxet.com stays on Zoho (its MX records). Never onboard or enable ioxet.com in Email Routing:
+that would replace the Zoho MX records.
+
+1. Compute > Email Service > Email Sending > Onboard Domain: the subdomain `notify.ioxet.com`
+   (done Dec 28, 2026). Its records are all under notify.ioxet.com (cf-bounce MX/SPF, DKIM, _dmarc).
+2. Email Routing > Destination Addresses (account-wide list, no domain onboarding): `hello@ioxet.com`,
+   verified from the email Cloudflare sent to it (done Dec 28, 2026).
 3. Send a test from the contact page. Email Service > Email Sending > Activity log shows each send.
 
 On the Workers Free plan Cloudflare only sends to verified destination addresses, which is all this form needs.
