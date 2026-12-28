@@ -1,11 +1,15 @@
 // www.ioxet.com on Cloudflare. Does what nginx on the Oracle VM did:
-// ioxet.com -> www.ioxet.com, /new-preview/* -> /, the contact form, headers and caching.
+// ioxet.com -> www.ioxet.com, /new-preview/* -> /, headers and caching, plus the contact form.
 // Everything else is the static site built into dist/.
 
+import { checkContact, notice } from '../backend/lib/contact.mjs'
+
 const CANONICAL_HOST = 'www.ioxet.com'
-// The admin (and its message store) still runs on the Oracle VM.
-const CONTACT_BACKEND = 'https://admin.ioxet.com/api/contact'
-const CONTACT_TIMEOUT_MS = 8000
+// The contact form is handled here and emailed to hello@ioxet.com through Cloudflare Email
+// Service (binding CONTACT_EMAIL), so it works without the Oracle VM. See CLOUDFLARE.md.
+const CONTACT_TO = 'hello@ioxet.com'
+const CONTACT_FROM = { email: 'website@notify.ioxet.com', name: 'IOXET website' }
+const SITE_ORIGINS = ['https://www.ioxet.com', 'https://ioxet.com']
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
@@ -34,32 +38,48 @@ function withHeaders(response, url) {
   return res
 }
 
-async function contact(request) {
+async function contact(request, env, url) {
   if (request.method !== 'POST') {
     return new Response('Method not allowed', { status: 405, headers: { Allow: 'POST', 'Content-Type': 'text/plain' } })
   }
-  const body = await request.arrayBuffer()
-  if (body.byteLength > 16 * 1024) return new Response('Too large', { status: 413 })
-  const headers = new Headers()
-  for (const name of ['content-type', 'origin', 'referer', 'user-agent']) {
-    const v = request.headers.get(name)
-    if (v) headers.set(name, v)
+  // Only forms posted from this site (also its workers.dev preview address).
+  const origin = request.headers.get('origin')
+  if (origin && origin !== url.origin && !SITE_ORIGINS.includes(origin)) return redirect('/contact/problem/', 303)
+
+  // A few messages a minute from one address at most.
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown'
+  if (env.CONTACT_LIMIT) {
+    const { success } = await env.CONTACT_LIMIT.limit({ key: `contact:${ip}` })
+    if (!success) return redirect('/contact/busy/', 303)
   }
-  const ip = request.headers.get('cf-connecting-ip')
-  if (ip) headers.set('X-Real-IP', ip)
-  headers.set('X-Forwarded-Proto', 'https')
+
+  const size = Number(request.headers.get('content-length') || 0)
+  if (size > 24 * 1024) return redirect('/contact/problem/', 303)
+  let form
   try {
-    const res = await fetch(CONTACT_BACKEND, {
-      method: 'POST', headers, body, redirect: 'manual',
-      signal: AbortSignal.timeout(CONTACT_TIMEOUT_MS),
-    })
-    // The admin answers with a redirect to /contact/thanks/ or /contact/problem/.
-    if (res.status >= 500 || res.status === 404) return redirect('/contact/busy/', 303)
-    return res
+    form = Object.fromEntries(await request.formData())
   } catch {
-    // Admin unreachable (VM down): the busy page offers email instead.
-    return redirect('/contact/busy/', 303)
+    return redirect('/contact/problem/', 303)
   }
+
+  const { ok, spam, fields } = checkContact(form)
+  if (spam) return redirect('/contact/thanks/', 303) // Bots get the same answer and nothing is sent.
+  if (!ok) return redirect('/contact/problem/', 303)
+
+  const n = notice(fields, 0, '')
+  try {
+    await env.CONTACT_EMAIL.send({
+      from: CONTACT_FROM,
+      to: CONTACT_TO,
+      replyTo: { email: fields.email, name: fields.name },
+      subject: n.subject,
+      text: n.text + `\nSent from ${url.hostname}, ${new Date().toISOString()}\n`,
+    })
+  } catch (e) {
+    console.error(`Contact email failed: ${e?.code || ''} ${e?.message || e}`)
+    return redirect('/contact/busy/', 303) // The busy page offers email instead.
+  }
+  return redirect('/contact/thanks/', 303)
 }
 
 export default {
@@ -75,7 +95,7 @@ export default {
       const rest = url.pathname.slice('/new-preview'.length) || '/'
       return redirect(rest + url.search, 301)
     }
-    if (url.pathname === '/api/contact') return contact(request)
+    if (url.pathname === '/api/contact') return contact(request, env, url)
     // Never serve hidden files.
     if (/\/\./.test(url.pathname)) return withHeaders(await env.ASSETS.fetch(new URL('/__not-found__/', url)), url)
 

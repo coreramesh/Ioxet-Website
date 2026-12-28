@@ -18,5 +18,18 @@
     // the contact form and the security headers.
     "run_worker_first": true
   },
+  // Contact form emails. Sends only to hello@ioxet.com (a verified destination address),
+  // from website@notify.ioxet.com (notify.ioxet.com is onboarded in Email Service > Email Sending).
+  "send_email": [
+    {
+      "name": "CONTACT_EMAIL",
+      "destination_address": "hello@ioxet.com",
+      "allowed_sender_addresses": ["website@notify.ioxet.com"]
+    }
+  ],
+  // Contact form: 5 messages a minute per visitor address (namespace id unique in the account).
+  "ratelimits": [
+    { "name": "CONTACT_LIMIT", "namespace_id": "46101", "simple": { "limit": 5, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }
