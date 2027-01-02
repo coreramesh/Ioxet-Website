@@ -1,14 +1,11 @@
 // The admin app and the public contact endpoint, as one request handler.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { HttpError, readForm, parseCookies, clientIp, agentOf, send, html, redirect, RateLimiter } from './http.mjs'
-import { audit } from './db.mjs'
+import { audit } from './schema.mjs'
+import { staticFile as bundledFile } from './static.mjs'
 import { hashPassword, checkPassword, passwordProblem, tempPassword } from './passwords.mjs'
 import * as totp from './totp.mjs'
 import { checkContact, saveMessage, notice } from './contact.mjs'
-import { sendMail } from './mailer.mjs'
 import * as V from './views.mjs'
 import * as VP from './views-pages.mjs'
 import * as CP from './clientpages.mjs'
@@ -21,8 +18,6 @@ import * as VC from './views-content.mjs'
 import * as P from './posts.mjs'
 import * as VPo from './views-posts.mjs'
 
-const STATIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'static')
-const STATIC_TYPES = { '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.js': 'text/javascript; charset=utf-8' }
 
 const MIN = 60 * 1000
 const CODE_STAGE_MS = 5 * MIN
@@ -57,7 +52,7 @@ const same = (a, b) => {
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
-export function readConfig(env = process.env) {
+export function readConfig(env = globalThis.process?.env ?? {}) {
   const list = (v, d) => String(v ?? d).split(',').map((s) => s.trim()).filter(Boolean)
   return {
     host: env.HOST || '127.0.0.1',
@@ -81,7 +76,7 @@ export function readConfig(env = process.env) {
   }
 }
 
-export function createApp({ db, config, mail = sendMail, now = () => Date.now(), log = console, fetchImpl = fetch }) {
+export function createApp({ db, config, mail = async () => { throw new Error('No mailer set up') }, now = () => Date.now(), log = console, fetchImpl = fetch }) {
   const limiter = new RateLimiter()
   const pageSecret = CP.pageSecret(db)
   const pagesHost = new URL(config.pagesOrigin).host.toLowerCase()
@@ -1371,13 +1366,9 @@ export function createApp({ db, config, mail = sendMail, now = () => Date.now(),
 
   async function staticFile(res, name) {
     if (!/^(?:fonts\/)?[a-z0-9.-]+\.(css|svg|woff2|js)$/.test(name)) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' })
-    try {
-      const body = await readFile(join(STATIC_DIR, name))
-      const ext = name.slice(name.lastIndexOf('.'))
-      send(res, 200, body, { 'Content-Type': STATIC_TYPES[ext], 'Cache-Control': 'public, max-age=3600' })
-    } catch {
-      send(res, 404, 'Not found', { 'Content-Type': 'text/plain' })
-    }
+    const file = bundledFile(name)
+    if (!file) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' })
+    send(res, 200, file.body, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=3600' })
   }
 
   // ---------- router ----------

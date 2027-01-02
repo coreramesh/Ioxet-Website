@@ -1,12 +1,18 @@
 // Password hashing with scrypt from Node's crypto. Stored as scrypt$N$r$p$salt$hash (base64).
 import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto'
 
-const N = 32768, R = 8, P = 1, LEN = 32
-const MAXMEM = 256 * N * R
+let N = 32768
+const R = 8, P = 1, LEN = 32
+
+// The cost for new hashes. Each stored hash keeps its own cost, so old ones still check.
+export function setHashCost(n) {
+  if (![2048, 4096, 8192, 16384, 32768, 65536].includes(n)) throw new Error(`Unsupported scrypt cost ${n}`)
+  N = n
+}
 
 const run = (pw, salt, n, r, p, len) =>
   new Promise((res, rej) =>
-    scrypt(pw, salt, len, { N: n, r, p, maxmem: MAXMEM }, (e, k) => (e ? rej(e) : res(k))))
+    scrypt(pw, salt, len, { N: n, r, p, maxmem: 256 * n * r + 1024 * 1024 }, (e, k) => (e ? rej(e) : res(k))))
 
 export async function hashPassword(pw) {
   const salt = randomBytes(16)

@@ -3,10 +3,11 @@
 import http from 'node:http'
 import { openDb } from './lib/db.mjs'
 import { createApp, readConfig } from './lib/app.mjs'
+import { sendMail } from './lib/mailer.mjs'
 
 const config = readConfig()
 const db = openDb(config.dbFile)
-const app = createApp({ db, config })
+const app = createApp({ db, config, mail: sendMail })
 
 // Clear out expired sign-ins once an hour.
 setInterval(() => db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now()), 60 * 60 * 1000).unref()

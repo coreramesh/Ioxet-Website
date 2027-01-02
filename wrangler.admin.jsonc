@@ -1,0 +1,30 @@
+// Cloudflare Worker for admin.ioxet.com and pages.ioxet.com (cloudflare/admin-worker.mjs).
+// Deployed on its own, by a second Workers Builds project: deploy command
+//   npx wrangler deploy --config wrangler.admin.jsonc
+// Secrets (Worker > Settings > Variables and Secrets): SETUP_CODE (only for the first admin user),
+// GITHUB_TOKEN (to publish site content). See CLOUDFLARE.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ioxet-admin",
+  "main": "cloudflare/admin-worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "ADMIN_APP", "class_name": "AdminApp" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AdminApp"] }],
+  // Contact notices to hello@ioxet.com (a verified destination address) from notify.ioxet.com.
+  "send_email": [
+    {
+      "name": "CONTACT_EMAIL",
+      "destination_address": "hello@ioxet.com",
+      "allowed_sender_addresses": ["website@notify.ioxet.com"]
+    }
+  ],
+  // scrypt cost for new passwords. 8192 keeps a sign-in near the Workers Free CPU limit;
+  // on Workers Paid this can go back to 32768 (the Node server's value).
+  "vars": { "PW_SCRYPT_N": "8192" },
+  "observability": { "enabled": true }
+}

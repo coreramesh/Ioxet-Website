@@ -18,5 +18,8 @@
     // the contact form and the security headers.
     "run_worker_first": true
   },
+  // The contact form goes to the admin Worker (wrangler.admin.jsonc), which saves it and emails
+  // hello@ioxet.com. Deploy ioxet-admin before this binding reaches main.
+  "services": [{ "binding": "ADMIN", "service": "ioxet-admin", "entrypoint": "SiteContact" }],
   "observability": { "enabled": true }
 }

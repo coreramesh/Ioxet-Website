@@ -2,12 +2,12 @@
 // page loads the admin's own /static/editor.js, which turns the text box into a formatting editor
 // and sends the text back as checked blocks, never as HTML.
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { esc } from './http.mjs'
 import { shell, csrfField, noteHtml, formatTime as fmt } from './views.mjs'
 import { CATEGORIES, CATEGORY_KEYS, STATUS_NAMES, postPath, renderDoc, wordCount } from './posts.mjs'
 
-const JS_V = createHash('sha256').update(readFileSync(new URL('../static/editor.js', import.meta.url))).digest('hex').slice(0, 10)
+import { staticVersion } from './static.mjs'
+const JS_V = staticVersion('editor.js')
 const wrap = (o, body) => shell({ ...o, active: 'posts', body })
 const errOf = (errors) => (k) => (errors?.[k] ? `<span class="err">${esc(errors[k])}</span>` : '')
 const PILL = { draft: 'grey', review: 'amber', live: 'green', changed: 'green' }

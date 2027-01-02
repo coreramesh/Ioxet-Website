@@ -34,7 +34,7 @@ function withHeaders(response, url) {
   return res
 }
 
-async function contact(request) {
+async function contact(request, env) {
   if (request.method !== 'POST') {
     return new Response('Method not allowed', { status: 405, headers: { Allow: 'POST', 'Content-Type': 'text/plain' } })
   }
@@ -46,18 +46,26 @@ async function contact(request) {
     if (v) headers.set(name, v)
   }
   const ip = request.headers.get('cf-connecting-ip')
-  if (ip) headers.set('X-Real-IP', ip)
+  if (ip) {
+    headers.set('X-Real-IP', ip)
+    headers.set('X-Visitor-IP', ip)
+  }
   headers.set('X-Forwarded-Proto', 'https')
   try {
-    const res = await fetch(CONTACT_BACKEND, {
-      method: 'POST', headers, body, redirect: 'manual',
-      signal: AbortSignal.timeout(CONTACT_TIMEOUT_MS),
-    })
+    // The admin Worker (ioxet-admin) saves the message and emails hello@ioxet.com. Its
+    // SiteContact entrypoint is reachable only through this service binding.
+    const res = env.ADMIN
+      ? await env.ADMIN.fetch(new Request('https://admin.ioxet.com/api/contact', { method: 'POST', headers, body, redirect: 'manual' }))
+      : await fetch(CONTACT_BACKEND, {
+          method: 'POST', headers, body, redirect: 'manual',
+          signal: AbortSignal.timeout(CONTACT_TIMEOUT_MS),
+        })
     // The admin answers with a redirect to /contact/thanks/ or /contact/problem/.
     if (res.status >= 500 || res.status === 404) return redirect('/contact/busy/', 303)
-    return res
-  } catch {
-    // Admin unreachable (VM down): the busy page offers email instead.
+    return new Response(null, { status: res.status, headers: { Location: res.headers.get('location') || '/contact/busy/', 'Cache-Control': 'no-store' } })
+  } catch (e) {
+    console.error(`Contact form: ${e?.message || e}`)
+    // Admin unreachable: the busy page offers email instead.
     return redirect('/contact/busy/', 303)
   }
 }
@@ -75,7 +83,7 @@ export default {
       const rest = url.pathname.slice('/new-preview'.length) || '/'
       return redirect(rest + url.search, 301)
     }
-    if (url.pathname === '/api/contact') return contact(request)
+    if (url.pathname === '/api/contact') return contact(request, env)
     // Never serve hidden files.
     if (/\/\./.test(url.pathname)) return withHeaders(await env.ASSETS.fetch(new URL('/__not-found__/', url)), url)
 

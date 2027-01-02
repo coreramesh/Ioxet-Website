@@ -10,3 +10,7 @@ node_modules/
 # Admin databases made while testing
 backend/*.db
 backend/*.db-*
+.dev.vars
+
+# Wrangler local files
+.wrangler/
